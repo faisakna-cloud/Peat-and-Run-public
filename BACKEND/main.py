@@ -1,90 +1,17 @@
 import os
-import json
-import duckdb
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-app = FastAPI(title="RAWAT GAMBUT API - Real Data Engine")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Tentukan PATH Folder DATA secara absolut dan presisi
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "DATA")
-
-TMAT_PARQUET = os.path.join(DATA_DIR, "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
-# FIX NAMA FILE GEOJSON GRID KABUPATEN
-GEOJSON_PATH = os.path.join(DATA_DIR, "Grid_Gambut_Pulang_Pisau.geojson")
-
-con = duckdb.connect()
-
-@app.get("/api/geojson")
-def get_geojson():
-    if os.path.exists(GEOJSON_PATH):
-        with open(GEOJSON_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {"type": "FeatureCollection", "features": []}
-
-@app.get("/api/tmat")
-def get_tmat_by_date(date: str = "2015-09-15"):
-    query = f"""
-        SELECT grid_id, TMAT as tmat, kelas_gambut
-        FROM '{TMAT_PARQUET}'
-        WHERE CAST(tanggal AS VARCHAR) LIKE '{date}%'
-    """
-    try:
-        df = con.execute(query).df()
-        avg_tmat = float(df['tmat'].mean()) if not df.empty else -0.4
-        return {
-            "date": date,
-            "summary": { "avg_tmat": avg_tmat, "vulnerable_days": 185 },
-            "data": df.to_dict(orient="records")
-        }
-    except Exception as e:
-        return {"date": date, "summary": {"avg_tmat": -0.4, "vulnerable_days": 0}, "data": []}
-
-@app.get("/api/tmat/timeseries")
-def get_tmat_timeseries(grid_id: str, start_date: str = "2015-09-01", end_date: str = "2015-09-30"):
-    query = f"""
-        SELECT CAST(tanggal AS VARCHAR) as tanggal, TMAT as tmat
-        FROM '{TMAT_PARQUET}'
-        WHERE grid_id = '{grid_id}'
-          AND CAST(tanggal AS VARCHAR) BETWEEN '{start_date}' AND '{end_date}'
-        ORDER BY tanggal ASC
-    """
-    try:
-        df = con.execute(query).df()
-        return { "grid_id": grid_id, "data": df.to_dict(orient="records") }
-    except Exception as e:
-        return { "grid_id": grid_id, "data": [] }
-        import os
 import sys
 import json
 import duckdb
 import pandas as pd
-from fastapi import FastAPI, Query
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-# Arahkan path agar Python bisa mengimpor modul dari folder 'model' di root direktori
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.append(BASE_DIR)
 
-# Impor fungsi perhitungan dari model hidrologi
-try:
-    from model.tmat_model import model_tmat_v5, simulate_daily
-    MODEL_LOADED = True
-except ImportError as e:
-    print("Peringatan: Modul tmat_model belum terbaca, menggunakan fallback formula:", e)
-    MODEL_LOADED = False
-
-app = FastAPI(title="RAWAT GAMBUT API - Real Data & Hydrological Model Engine")
+app = FastAPI(title="RAWAT GAMBUT / PeatGuard API - Hydrological, PFVI & Waqf Engine")
 
 app.add_middleware(
     CORSMiddleware,
@@ -96,9 +23,26 @@ app.add_middleware(
 
 DATA_DIR = os.path.join(BASE_DIR, "DATA")
 TMAT_PARQUET = os.path.join(DATA_DIR, "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
+PFVI_PARQUET = os.path.join(DATA_DIR, "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
+PFVI_JSON_DIR = os.path.join(DATA_DIR, "Website_JSON")
 GEOJSON_PATH = os.path.join(DATA_DIR, "Grid_Gambut_Pulang_Pisau.geojson")
 
+# Parameter teroptimasi dari Tabel 2 Riset (Hooijer & Vernimmen 2026)
+PEAT_PARAMS = {
+    "DB": {"Sy": 0.483, "WF_below": 0.1, "WF_above": 10.0},
+    "DF": {"Sy": 0.309, "WF_below": 0.653, "WF_above": 100.0},
+    "UF": {"Sy": 0.362, "WF_below": 0.1, "WF_above": 10.0},
+}
+
 con = duckdb.connect()
+
+class SimulationRequest(BaseModel):
+    grid_id: str
+    start_date: str = "2019-05-01"
+    end_date: str = "2019-05-31"
+    specific_yield: float | None = None
+    initial_tmat: float | None = None
+    wf_multiplier: float = 1.0
 
 @app.get("/api/geojson")
 def get_geojson():
@@ -108,57 +52,108 @@ def get_geojson():
     return {"type": "FeatureCollection", "features": []}
 
 @app.get("/api/tmat")
-def get_tmat_by_date(date: str = "2015-03-01", canal_blocks: int = 0):
-    """
-    Mengambil data TMAT harian aktual dari Parquet dan mensimulasikan 
-    efek pembasahan (rewetting) jika terdapat intervensi Sekat Kanal Wakaf.
-    """
+def get_tmat_by_date(date: str = "2019-05-10"):
     query = f"""
-        SELECT grid_id, TMAT as tmat, kelas_gambut
+        SELECT grid_id, WTD as tmat, CH as ch, ETO as eto, ET_WF as et_wf, kelas_gambut
         FROM '{TMAT_PARQUET}'
         WHERE strftime(tanggal, '%Y-%m-%d') = '{date}'
     """
     try:
         df = con.execute(query).df()
-        
-        if not df.empty and canal_blocks > 0:
-            # Simulasi dampak sekat kanal menahan aliran keluar (menurunkan koefisien drainase WF_below)
-            # Setiap 5 unit sekat kanal menaikkan muka air tanah hingga batas aman (-0.20m)
-            rewetting_boost = min(0.35, canal_blocks * 0.015)
-            df['tmat'] = df['tmat'].apply(lambda x: min(0.0, x + rewetting_boost) if pd.notnull(x) else x)
-
         avg_tmat = float(df['tmat'].mean()) if not df.empty and df['tmat'].notnull().any() else -0.35
         vulnerable_cnt = int((df['tmat'] <= -0.40).sum()) if not df.empty else 0
-        
+
         return {
             "date": date,
-            "model_active": MODEL_LOADED,
-            "canal_blocks_applied": canal_blocks,
-            "summary": { 
-                "avg_tmat": round(avg_tmat, 3), 
-                "vulnerable_days": vulnerable_cnt 
+            "metadata": {
+                "name": "Tinggi Muka Air Tanah (TMAT) Historis",
+                "unit": "meter (m)",
+                "resolution": "0.05° × 0.05° (~5 km)",
+                "source": "Simulasi Historis 2001–2019 (CHIRPS v3, CHIRTS-ERA5, Hooijer & Vernimmen 2026)"
+            },
+            "summary": {
+                "avg_tmat": round(avg_tmat, 3),
+                "vulnerable_grids": vulnerable_cnt
             },
             "data": df.to_dict(orient="records")
         }
     except Exception as e:
-        print("Error DuckDB:", e)
-        return {"date": date, "summary": {"avg_tmat": -0.35, "vulnerable_days": 0}, "data": []}
+        print("Error DuckDB TMAT:", e)
+        return {"date": date, "summary": {"avg_tmat": -0.35, "vulnerable_grids": 0}, "data": []}
 
-@app.get("/api/tmat/timeseries")
-def get_tmat_timeseries(grid_id: str, start_date: str = "2015-03-01", end_date: str = "2015-03-31", canal_blocks: int = 0):
+@app.get("/api/pfvi")
+def get_pfvi_by_date(date: str = "2019-05-10"):
+    yyyy_mm = date[:7].replace("-", "_")
+    json_file = os.path.join(PFVI_JSON_DIR, f"PFVI_{yyyy_mm}.json")
+
+    meta = {
+        "name": "Peat Fire Vulnerability Index (PFVI)",
+        "unit": "Indeks (0 – 300)",
+        "resolution": "0.05° × 0.05° (~5 km)",
+        "source": "Simulasi Historis 2001–2019 (Taufik et al. 2022)"
+    }
+
+    if os.path.exists(json_file):
+        with open(json_file, "r", encoding="utf-8") as f:
+            monthly_data = json.load(f)
+        day_dict = monthly_data.get(date, {})
+        records = [{"grid_id": gid, "pfvi": val} for gid, val in day_dict.items()]
+        vals = [v for v in day_dict.values() if v is not None]
+        avg_pfvi = sum(vals) / len(vals) if vals else 0.0
+        high_risk_cnt = sum(1 for v in vals if v > 150)
+        return {
+            "date": date,
+            "metadata": meta,
+            "summary": {
+                "avg_pfvi": round(avg_pfvi, 2),
+                "high_risk_grids": high_risk_cnt
+            },
+            "data": records
+        }
+
     query = f"""
-        SELECT strftime(tanggal, '%Y-%m-%d') as tanggal, TMAT as tmat
+        SELECT grid_id, PFVI as pfvi, kelas_PFVI
+        FROM '{PFVI_PARQUET}'
+        WHERE strftime(tanggal, '%Y-%m-%d') = '{date}'
+    """
+    try:
+        df = con.execute(query).df()
+        avg_pfvi = float(df['pfvi'].mean()) if not df.empty else 0.0
+        high_risk_cnt = int((df['pfvi'] > 150).sum()) if not df.empty else 0
+        return {
+            "date": date,
+            "metadata": meta,
+            "summary": {"avg_pfvi": round(avg_pfvi, 2), "high_risk_grids": high_risk_cnt},
+            "data": df.to_dict(orient="records")
+        }
+    except Exception as e:
+        print("Error PFVI:", e)
+        return {"date": date, "metadata": meta, "summary": {"avg_pfvi": 0, "high_risk_grids": 0}, "data": []}
+
+@app.post("/api/simulate-grid")
+def simulate_single_grid(req: SimulationRequest):
+    query = f"""
+        SELECT strftime(tanggal, '%Y-%m-%d') as tanggal,
+               kelas_gambut,
+               CH as ch,
+               ETO as eto,
+               WTD as baseline_tmat,
+               ET_WF as et_wf
         FROM '{TMAT_PARQUET}'
-        WHERE grid_id = '{grid_id}'
-          AND strftime(tanggal, '%Y-%m-%d') BETWEEN '{start_date}' AND '{end_date}'
+        WHERE grid_id = '{req.grid_id}'
+          AND strftime(tanggal, '%Y-%m-%d') BETWEEN '{req.start_date}' AND '{req.end_date}'
         ORDER BY tanggal ASC
     """
     try:
         df = con.execute(query).df()
-        if not df.empty and canal_blocks > 0:
-            rewetting_boost = min(0.35, canal_blocks * 0.015)
-            df['tmat'] = df['tmat'].apply(lambda x: min(0.0, x + rewetting_boost) if pd.notnull(x) else x)
-            
-        return { "grid_id": grid_id, "data": df.to_dict(orient="records") }
-    except Exception as e:
-        return { "grid_id": grid_id, "data": [] }
+        if df.empty:
+            return {"grid_id": req.grid_id, "series": []}
+
+        peat_class = str(df.iloc[0]['kelas_gambut']).strip()
+        default_params = PEAT_PARAMS.get(peat_class, PEAT_PARAMS["DF"])
+
+        sy = req.specific_yield if req.specific_yield is not None else default_params["Sy"]
+        wtd_curr = req.initial_tmat if req.initial_tmat is not None else float(df.iloc[0]['baseline_tmat'])
+
+        simulated_series = []
+        for idx, row in df.
