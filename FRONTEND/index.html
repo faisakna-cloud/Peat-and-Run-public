@@ -3,187 +3,652 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAWAT GAMBUT - Modern Overlay Dashboard</title>
+    <title>RAWAT GAMBUT / PeatGuard — GDSS & Waqf Financing Simulator</title>
+    
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Leaflet Heatwave / Smooth Contour -->
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <style>
-        html, body {
-            height: 100vh;
-            width: 100vw;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background-color: #030712;
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: #0b1120; }
+        #map { position: absolute; inset: 0; z-index: 1; }
+        /* Dark theme filter untuk tile OSM agar bebas watermark API Key */
+        .dark-tiles { filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(40%); }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
         }
-        #map {
-            position: absolute;
-            top: 0; bottom: 0; left: 0; right: 0;
-            height: 100vh !important;
-            width: 100vw !important;
-            z-index: 1;
-        }
-        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #10b981; border-radius: 4px; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 10px; }
     </style>
 </head>
-<body class="font-sans h-screen w-screen relative overflow-hidden">
+<body class="text-slate-100 select-none">
 
-    <!-- 1. FULLSCREEN MAP BACKGROUND -->
+    <!-- 1. PETA FULLSCREEN INTERAKTIF -->
     <div id="map"></div>
 
-    <!-- 2. TOP FLOATING HEADER -->
-    <header class="absolute top-4 left-4 right-4 z-20 flex flex-wrap justify-between items-center bg-gray-900/90 backdrop-blur-md px-5 py-3 rounded-2xl border border-gray-700/80 shadow-2xl">
-        <div class="flex items-center gap-3">
-            <div class="p-2 bg-emerald-500/20 rounded-xl border border-emerald-500/40">
-                <span class="text-xl">🌿</span>
+    <!-- 2. TOP HEADER BAR -->
+    <header class="fixed top-2.5 left-2.5 right-2.5 z-20 glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 font-bold text-base">
+                RG
             </div>
             <div>
-                <h1 class="text-xl font-extrabold text-emerald-400 tracking-wide">RAWAT GAMBUT</h1>
-                <p class="text-xs text-gray-300">Sistem Monitoring TMAT Harian 2015 & Transparansi Wakaf</p>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-sm tracking-wide text-white">RAWAT GAMBUT <span class="text-emerald-400 font-normal">| PeatGuard</span></h1>
+                    <span class="hidden md:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        Simulasi Historis 2001–2019
+                    </span>
+                    <span id="apiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                        Menghubungkan API...
+                    </span>
+                </div>
+                <p class="text-[10px] text-slate-400">Kabupaten Pulang Pisau, Kalimantan Tengah • 296 Grid Gambut (0.05° × 0.05°)</p>
             </div>
         </div>
 
-        <!-- Filter & Toggle Layer Mode -->
         <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1.5 bg-gray-800/90 px-3 py-1.5 rounded-xl border border-gray-600">
-                <span class="text-xs text-gray-300 font-medium hidden sm:inline">Periode:</span>
-                <span class="bg-emerald-950 text-emerald-400 text-xs font-bold border border-emerald-600 rounded px-2 py-0.5">2015</span>
-
-                <select id="monthSelect" onchange="updateDayOptions(); onPeriodChange();" class="bg-gray-900 text-xs text-amber-400 font-semibold border border-gray-700 rounded px-2 py-1 focus:outline-none focus:border-emerald-500">
-                    <option value="01">01 - Januari</option>
-                    <option value="02">02 - Februari</option>
-                    <option value="03" selected>03 - Maret</option>
-                    <option value="04">04 - April</option>
-                    <option value="05">05 - Mei</option>
-                    <option value="06">06 - Juni</option>
-                    <option value="07">07 - Juli</option>
-                    <option value="08">08 - Agustus</option>
-                    <option value="09">09 - September (Kritis)</option>
-                    <option value="10">10 - Oktober</option>
-                    <option value="11">11 - November</option>
-                    <option value="12">12 - Desember</option>
-                </select>
-
-                <select id="daySelect" onchange="onPeriodChange()" class="bg-gray-900 text-xs text-emerald-400 font-semibold border border-gray-700 rounded px-2 py-1 focus:outline-none focus:border-emerald-500 min-w-[75px]">
-                </select>
+            <!-- Layer Switcher -->
+            <div class="flex items-center bg-slate-900/90 p-0.5 rounded-lg border border-slate-700/70 text-xs">
+                <button onclick="switchLayer('tmat')" id="btn-tmat" class="px-2.5 py-1 rounded-md font-medium bg-emerald-600 text-white transition">TMAT</button>
+                <button onclick="switchLayer('pfvi')" id="btn-pfvi" class="px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition">PFVI (0–300)</button>
+                <button onclick="toggleOverlay('smap')" id="btn-smap" class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition flex items-center gap-1">
+                    <span id="dot-smap" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> SMAP
+                </button>
+                <button onclick="toggleOverlay('hotspot')" id="btn-hotspot" class="px-2 py-1 rounded-md font-medium text-slate-300 hover:text-white transition flex items-center gap-1">
+                    <span id="dot-hotspot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Hotspot
+                </button>
             </div>
 
-            <div class="flex items-center gap-1 bg-gray-800/90 px-2 py-1.5 rounded-xl border border-gray-600">
-                <button id="btnViewGrid" onclick="switchLayerMode('grid')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white shadow">Grid</button>
-                <button id="btnViewContour" onclick="switchLayerMode('contour')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-gray-900 text-gray-400 hover:text-white border border-gray-700">Kontur</button>
+            <!-- Date Picker (Default uji 2019-05-10) -->
+            <div class="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-700/70">
+                <span class="text-[11px] text-slate-400">Tanggal:</span>
+                <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01" max="2019-12-31" onchange="loadSpatialData()"
+                    class="bg-transparent text-xs text-white font-medium focus:outline-none cursor-pointer">
             </div>
-        </div>
 
-        <div class="hidden md:flex items-center space-x-2">
-            <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
-            <span class="text-xs font-semibold text-emerald-300 bg-emerald-950/80 px-2.5 py-1 rounded-lg border border-emerald-700/60">
-                API Connected
-            </span>
+            <!-- Toggle Drawers -->
+            <div class="flex items-center gap-1">
+                <button onclick="toggleDrawer('leftDrawer')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-[11px] text-sky-300">
+                    Simulasi Grid
+                </button>
+                <button onclick="toggleDrawer('rightDrawer')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/50 text-[11px] text-emerald-300">
+                    Waqf Simulator
+                </button>
+            </div>
         </div>
     </header>
 
-    <!-- 3. LEFT FLOATING SIDEBAR -->
-    <aside class="absolute top-24 left-4 bottom-6 z-10 w-96 max-w-[calc(100vw-2rem)] flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1 pointer-events-auto">
-        <div class="bg-gray-900/90 backdrop-blur-md p-4 rounded-2xl border border-gray-700/80 shadow-2xl space-y-3">
-            <div class="flex items-center justify-between border-b border-gray-800 pb-2">
-                <h2 class="text-sm font-bold text-emerald-300 flex items-center gap-2">
-                    <span>🛡️</span> Status Ringkasan Gambut
-                </h2>
-                <span class="text-[10px] text-gray-400 bg-gray-800 px-2 py-0.5 rounded-full">Pulang Pisau</span>
+    <!-- 3. PANEL KIRI: SIMULASI HIDROLOGI 1 GRID -->
+    <aside id="leftDrawer" class="fixed top-16 left-2.5 bottom-16 w-80 md:w-[360px] z-20 glass-panel rounded-xl p-3.5 overflow-y-auto flex flex-col gap-2.5">
+        <div class="flex items-center justify-between border-b border-slate-700/70 pb-1.5">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">Simulasi Hidrologi 1 Grid</h2>
+                <p class="text-[10px] text-slate-400">Hooijer & Vernimmen (2026) • Hargreaves–Samani ET₀</p>
+            </div>
+            <span id="gridClassBadge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                Kelas: DF
+            </span>
+        </div>
+
+        <!-- Detail Grid Terpilih -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-900/75 p-2 rounded-lg border border-slate-800 text-[11px]">
+            <div>
+                <span class="text-[10px] text-slate-400 block">Grid ID Terpilih</span>
+                <span id="selectedGridId" class="font-mono font-semibold text-white">113.55_-2.80</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 block">Nilai (<span id="lblDate">2019-05-10</span>)</span>
+                <span id="selectedGridVal" class="font-semibold text-emerald-400">Memuat...</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 block">Curah Hujan (CHIRPS)</span>
+                <span id="selectedGridCH" class="font-medium text-slate-200">- mm/hari</span>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-400 block">Evapotranspirasi (ET₀)</span>
+                <span id="selectedGridETO" class="font-medium text-slate-200">- mm/hari</span>
+            </div>
+        </div>
+
+        <!-- Parameter Simulasi -->
+        <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-300">Parameter Simulasi Interaktif</span>
+                <button onclick="resetSimParams()" class="text-[10px] text-sky-400 hover:underline">Reset Baseline</button>
             </div>
 
-            <div class="space-y-2 text-xs">
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-400">Lokasi Grid Target:</span>
-                    <span id="loc-name" class="font-bold text-white bg-gray-800/80 px-2 py-0.5 rounded">Pulang Pisau</span>
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-300">Specific Yield (S<sub>y</sub>)</span>
+                    <span id="valSy" class="font-mono text-sky-300 font-semibold">0.309</span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-400">Rata-rata TMAT:</span>
-                    <span id="avg-tmat" class="font-bold text-emerald-400 text-sm">-</span>
+                <input type="range" id="paramSy" min="0.15" max="0.55" step="0.005" value="0.309" oninput="runGridSimulation()"
+                    class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                <div class="flex justify-between text-[9px] text-slate-500">
+                    <span>0.15</span><span>DF: 0.309 | UF: 0.362 | DB: 0.483</span><span>0.55</span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-gray-400">Hari Rawan Kerentanan:</span>
-                    <span id="vulnerable-days" class="font-bold text-rose-400">-</span>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-300">TMAT Awal (WTD<sub>t-1</sub>)</span>
+                    <span id="valInitWtd" class="font-mono text-sky-300 font-semibold">-0.30 m</span>
                 </div>
-                <div class="border-t border-gray-800 pt-2 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-400">Status Bahaya (PFAI):</span>
-                        <span id="pfai-status" class="font-bold text-emerald-400">-</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-400">Indeks NDBAI:</span>
-                        <span id="ndbai-val" class="text-gray-200">0.62 (Sekat Pekat)</span>
-                    </div>
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-400">Kepadatan Penduduk:</span>
-                        <span id="pop-density" class="text-gray-200">210 jiwa/km²</span>
-                    </div>
+                <input type="range" id="paramInitWtd" min="-1.00" max="0.05" step="0.02" value="-0.30" oninput="runGridSimulation()"
+                    class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-300">Faktor Aliran Air / Drainase (WF)</span>
+                    <span id="valWfMult" class="font-mono text-sky-300 font-semibold">1.00×</span>
+                </div>
+                <input type="range" id="paramWfMult" min="0.30" max="1.70" step="0.05" value="1.00" oninput="runGridSimulation()"
+                    class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                <div class="flex justify-between text-[9px] text-slate-500">
+                    <span>0.3× (Pembasahan)</span><span>1.0× (Baseline)</span><span>1.7× (Drainase)</span>
                 </div>
             </div>
         </div>
 
-        <div class="bg-gray-900/90 backdrop-blur-md p-4 rounded-2xl border border-gray-700/80 shadow-2xl space-y-3">
-            <h2 class="text-sm font-bold text-emerald-300 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <span>💚</span> Kalkulator Alokasi Dana Wakaf
-            </h2>
-            <p class="text-[11px] text-gray-400">Estimasi alokasi sekat kanal & patroli berdasarkan luasan gambut.</p>
-            
-            <div class="space-y-3">
-                <div>
-                    <label class="text-xs text-gray-300 font-medium">Target Luas (Hektar):</label>
-                    <input type="range" id="areaSlider" min="10" max="500" value="100" class="w-full accent-emerald-500 mt-1" oninput="calculateWaqf()">
-                    <div class="flex justify-between text-[10px] text-gray-400 mt-0.5">
-                        <span>10 Ha</span>
-                        <span id="areaVal" class="text-emerald-400 font-bold">100 Ha</span>
-                        <span>500 Ha</span>
-                    </div>
-                </div>
-
-                <div class="bg-gray-950/80 p-3 rounded-xl border border-gray-800 space-y-2 text-xs">
-                    <div class="flex justify-between">
-                        <span class="text-gray-400">Sekat Kanal Dibutuhkan:</span>
-                        <span id="canalBlocks" class="font-bold text-white">5 Unit</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-gray-400">Kebutuhan Patroli:</span>
-                        <span id="patrolUnits" class="font-bold text-white">2 Tim</span>
-                    </div>
-                    <hr class="border-gray-800">
-                    <div class="flex justify-between text-sm pt-0.5">
-                        <span class="font-semibold text-emerald-300">Estimasi Wakaf:</span>
-                        <span id="totalWaqf" class="font-extrabold text-emerald-400">Rp 75.000.000</span>
-                    </div>
-                </div>
+        <!-- Grafik Perbandingan Baseline vs Simulasi -->
+        <div class="bg-slate-900/85 p-2 rounded-lg border border-slate-800 flex-1 min-h-[160px] flex flex-col">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-[10px] font-semibold text-slate-300">Grafik TMAT Bulanan: Baseline vs Simulasi</span>
+                <span class="text-[9px] text-rose-400">Kritis: -0.40m</span>
+            </div>
+            <div class="relative flex-1 w-full">
+                <canvas id="tmatChart"></canvas>
             </div>
         </div>
     </aside>
 
-    <!-- 4. BOTTOM FLOATING CHART -->
-    <div class="absolute bottom-6 left-[410px] right-4 z-10 hidden md:block bg-gray-900/90 backdrop-blur-md p-4 rounded-2xl border border-gray-700/80 shadow-2xl pointer-events-auto">
-        <div class="flex justify-between items-center mb-2">
-            <h2 class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                <span>📈</span> Grafik Tren TMAT Harian (2015)
-            </h2>
-            <button onclick="onPeriodChange()" class="bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold py-1 px-2.5 rounded-lg text-[10px] transition shadow">
-                Refresh Data
-            </button>
+    <!-- 4. PANEL KANAN: WAQF FINANCING SIMULATOR -->
+    <aside id="rightDrawer" class="fixed top-16 right-2.5 bottom-16 w-80 md:w-[360px] z-20 glass-panel rounded-xl p-3.5 overflow-y-auto flex flex-col gap-2.5">
+        <div class="flex items-center justify-between border-b border-slate-700/70 pb-1.5">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Waqf Financing Simulator</h2>
+                <p class="text-[10px] text-slate-400">Perencanaan Intervensi, RAB & Funding Gap</p>
+            </div>
+            <span class="px-2 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                MVP
+            </span>
         </div>
-        <div class="h-32 w-full relative">
-            <canvas id="tmatChart"></canvas>
-        </div>
-    </div>
 
-    <script src="js/summary.js"></script>
-    <script src="js/chart.js"></script>
-    <script src="js/map.js"></script>
-    <script src="js/waqf.js"></script>
+        <!-- Opsi Intervensi -->
+        <div class="space-y-1.5 text-xs">
+            <label class="block text-[11px] font-semibold text-slate-300">1. Opsi Intervensi Lokasi Prioritas</label>
+            <select id="interventionSelect" onchange="calculateWaqfFinancing()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400">
+                <option value="patroli">Patroli Preventif Terpadu (Prioritas Model C) — Rp 12.000.000</option>
+                <option value="inspeksi">Pemeriksaan Lapangan & Piezometer — Rp 8.500.000</option>
+                <option value="edukasi">Edukasi & Pembinaan MPA Masyarakat — Rp 15.000.000</option>
+                <option value="sekat_kanal">Rehabilitasi / Konstruksi Sekat Kanal — Rp 35.000.000</option>
+            </select>
+            <p id="interventionDesc" class="text-[10px] text-slate-400 bg-slate-900/60 p-1.5 rounded border border-slate-800/80">
+                Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api.
+            </p>
+        </div>
+
+        <!-- Asumsi Wakaf -->
+        <div class="space-y-2 text-xs border-t border-slate-800 pt-2">
+            <span class="block text-[11px] font-semibold text-slate-300">2. Asumsi Skema Wakaf Uang & Pendanaan</span>
+            
+            <div>
+                <label class="text-[10px] text-slate-400 block mb-0.5">Pokok Wakaf Uang Dikelola (Rp)</label>
+                <input type="number" id="waqfPrincipal" value="100000000" step="10000000" oninput="calculateWaqfFinancing()"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono focus:outline-none focus:border-emerald-400">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">Imbal Hasil Bersih (%/thn)</label>
+                    <input type="number" id="waqfReturnRate" value="5.0" step="0.5" min="0" max="20" oninput="calculateWaqfFinancing()"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="text-[10px] text-slate-400 block mb-0.5">Alokasi Program (%)</label>
+                    <input type="number" id="waqfProgramShare" value="60" step="5" min="0" max="100" oninput="calculateWaqfFinancing()"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono focus:outline-none focus:border-emerald-400">
+                </div>
+            </div>
+
+            <div>
+                <label class="text-[10px] text-slate-400 block mb-0.5">Pendanaan Pelengkap / CSR / Hibah (Rp)</label>
+                <input type="number" id="externalGrant" value="0" step="1000000" oninput="calculateWaqfFinancing()"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono focus:outline-none focus:border-emerald-400">
+            </div>
+        </div>
+
+        <!-- Output 3 Angka Utama -->
+        <div class="mt-auto bg-slate-900/95 border border-slate-700/80 rounded-xl p-2.5 space-y-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kelayakan Pembiayaan Tahunan</div>
+            
+            <div class="flex justify-between items-center bg-slate-800/70 px-2.5 py-1 rounded text-xs">
+                <span class="text-slate-300">Estimated Cost (RAB)</span>
+                <span id="outEstimatedCost" class="font-mono font-bold text-white">Rp 12.000.000</span>
+            </div>
+            <div class="flex justify-between items-center bg-emerald-950/60 border border-emerald-500/20 px-2.5 py-1 rounded text-xs">
+                <span class="text-emerald-200">Available Waqf Returns</span>
+                <span id="outAvailableWaqf" class="font-mono font-bold text-emerald-400">Rp 3.000.000</span>
+            </div>
+            <div class="flex justify-between items-center bg-rose-950/50 border border-rose-500/25 px-2.5 py-1.5 rounded text-xs">
+                <span class="text-rose-200 font-medium">Funding Gap</span>
+                <span id="outFundingGap" class="font-mono font-bold text-rose-400 text-sm">Rp 9.000.000</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 5. BOTTOM BAR: LEGENDA & METADATA -->
+    <footer class="fixed bottom-2.5 left-2.5 right-2.5 z-20 glass-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div id="legendContainer" class="flex flex-wrap items-center gap-2.5"></div>
+        <div id="metadataContainer" class="text-[10px] text-slate-300 flex flex-wrap items-center gap-2"></div>
+    </footer>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+
+        // 1. INISIALISASI PETA BEBAS WATERMARK API KEY (OSM + Dark Filter)
+        const map = L.map('map', { zoomControl: false }).setView([-2.85, 113.85], 9);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            className: 'dark-tiles',
+            maxZoom: 18
+        }).addTo(map);
+
+        let activeBaseLayer = 'tmat';
+        let showSmap = false;
+        let showHotspot = false;
+        let selectedGridId = '113.55_-2.80';
+        let geojsonData = null;
+        let geojsonLayer = null;
+        let currentTmatMap = {};
+        let currentPfviMap = {};
+        let smapLayerGroup = L.layerGroup();
+        let hotspotLayerGroup = L.layerGroup();
+        let tmatChartInstance = null;
+        let simDebounceTimer = null;
+
+        // Skala Warna TMAT & PFVI (Taufik et al. 2022)
+        function getTmatColor(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'rgba(148, 163, 184, 0.25)';
+            if (val <= -0.60) return '#7f1d1d';
+            if (val <= -0.40) return '#ef4444';
+            if (val <= -0.20) return '#f59e0b';
+            return '#0ea5e9';
+        }
+
+        function getPfviColor(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'rgba(148, 163, 184, 0.25)';
+            if (val <= 75) return '#2ca25f';
+            if (val <= 150) return '#ffff66';
+            if (val <= 225) return '#fd8d3c';
+            return '#bd0026';
+        }
+
+        function getPfviLabel(val) {
+            if (val === null || val === undefined) return 'No Data';
+            if (val <= 75) return 'Rendah';
+            if (val <= 150) return 'Sedang';
+            if (val <= 225) return 'Tinggi';
+            return 'Ekstrem';
+        }
+
+        async function initApp() {
+            updateLegendAndMetadata();
+            calculateWaqfFinancing();
+
+            try {
+                const res = await fetch(`${API_BASE}/api/geojson`);
+                if (!res.ok) throw new Error('API Offline');
+                geojsonData = await res.json();
+                document.getElementById('apiStatusBadge').textContent = 'API Terhubung (Parquet/DuckDB)';
+                document.getElementById('apiStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+            } catch (err) {
+                document.getElementById('apiStatusBadge').textContent = 'Mode Offline (Fallback)';
+                document.getElementById('apiStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+                geojsonData = buildFallbackGeoJSON();
+            }
+
+            await loadSpatialData();
+        }
+
+        function buildFallbackGeoJSON() {
+            const features = [];
+            const classes = ['UF', 'DF', 'DB'];
+            let idx = 0;
+            for (let lat = -2.45; lat >= -3.25; lat -= 0.05) {
+                for (let lon = 113.55; lon <= 114.15; lon += 0.05) {
+                    if ((lon + lat) > 110.55 && (lon + lat) < 111.45) {
+                        idx++;
+                        const gid = `${lon.toFixed(2)}_${lat.toFixed(2)}`;
+                        features.push({
+                            type: 'Feature',
+                            properties: { grid_id: gid, kelas_gambut: idx % 22 === 0 ? null : classes[idx % 3] },
+                            geometry: {
+                                type: 'Polygon',
+                                coordinates: [[[lon-0.025, lat-0.025], [lon+0.025, lat-0.025], [lon+0.025, lat+0.025], [lon-0.025, lat+0.025], [lon-0.025, lat-0.025]]]
+                            }
+                        });
+                    }
+                }
+            }
+            return { type: 'FeatureCollection', features };
+        }
+
+        async function loadSpatialData() {
+            const date = document.getElementById('datePicker').value;
+            document.getElementById('lblDate').textContent = date;
+
+            try {
+                const [tmatRes, pfviRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/tmat?date=${date}`),
+                    fetch(`${API_BASE}/api/pfvi?date=${date}`)
+                ]);
+
+                const tmatJson = await tmatRes.json();
+                const pfviJson = await pfviRes.json();
+
+                currentTmatMap = {};
+                (tmatJson.data || []).forEach(row => { currentTmatMap[row.grid_id] = row; });
+
+                currentPfviMap = {};
+                (pfviJson.data || []).forEach(row => { currentPfviMap[row.grid_id] = row.pfvi; });
+            } catch (e) {
+                // Fallback data jika backend mati
+                currentTmatMap = { '113.55_-2.80': { grid_id: '113.55_-2.80', tmat: -0.32, ch: 0, eto: 4.12, kelas_gambut: 'DF' } };
+                currentPfviMap = { '113.55_-2.80': 61.01 };
+            }
+
+            renderGeoJSONLayer();
+            updateSelectedGridPanel();
+            runGridSimulation();
+        }
+
+        function renderGeoJSONLayer() {
+            if (geojsonLayer) map.removeLayer(geojsonLayer);
+            smapLayerGroup.clearLayers();
+            hotspotLayerGroup.clearLayers();
+
+            geojsonLayer = L.geoJSON(geojsonData, {
+                style: (feature) => {
+                    const gid = feature.properties.grid_id;
+                    const isSelected = gid === selectedGridId;
+                    let fill = 'rgba(148, 163, 184, 0.25)';
+
+                    if (activeBaseLayer === 'tmat') {
+                        const row = currentTmatMap[gid];
+                        fill = getTmatColor(row ? row.tmat : null);
+                    } else {
+                        const val = currentPfviMap[gid];
+                        fill = getPfviColor(val);
+                    }
+
+                    return {
+                        color: isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.2)',
+                        weight: isSelected ? 2.5 : 0.7,
+                        fillColor: fill,
+                        fillOpacity: 0.78
+                    };
+                },
+                onEachFeature: (feature, layer) => {
+                    const gid = feature.properties.grid_id;
+                    const tRow = currentTmatMap[gid];
+                    const pVal = currentPfviMap[gid];
+
+                    // Build layer pendukung SMAP & Hotspot
+                    const center = layer.getBounds().getCenter();
+                    if (tRow && Math.abs(center.lat * 100) % 3 < 1) {
+                        L.circle(center, { radius: 2200, color: '#38bdf8', weight: 1, fillColor: '#0284c7', fillOpacity: 0.22 })
+                         .bindTooltip(`SMAP Kelembapan Tanah: 0.34 m³/m³`).addTo(smapLayerGroup);
+                    }
+                    if (pVal && pVal > 180) {
+                        L.circleMarker(center, { radius: 5, color: '#fef08a', weight: 1.5, fillColor: '#dc2626', fillOpacity: 0.95 })
+                         .bindTooltip(`Hotspot Terdeteksi (PFVI: ${pVal})`).addTo(hotspotLayerGroup);
+                    }
+
+                    layer.bindTooltip(`
+                        <div class="text-xs">
+                            <strong>Grid: ${gid}</strong> (${tRow?.kelas_gambut || feature.properties.kelas_gambut || 'Non-Model'})<br>
+                            TMAT: ${tRow ? tRow.tmat.toFixed(2) + ' m' : 'No Data'}<br>
+                            PFVI: ${pVal !== undefined ? pVal.toFixed(2) + ' (' + getPfviLabel(pVal) + ')' : 'No Data'}
+                        </div>
+                    `, { sticky: true });
+
+                    layer.on('click', () => {
+                        selectedGridId = gid;
+                        if (tRow) {
+                            const pClass = tRow.kelas_gambut || 'DF';
+                            document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
+                            document.getElementById('paramInitWtd').value = tRow.tmat.toFixed(2);
+                            document.getElementById('paramWfMult').value = 1.00;
+                        }
+                        renderGeoJSONLayer();
+                        updateSelectedGridPanel();
+                        runGridSimulation();
+                    });
+                }
+            }).addTo(map);
+        }
+
+        function updateSelectedGridPanel() {
+            const tRow = currentTmatMap[selectedGridId];
+            const pVal = currentPfviMap[selectedGridId];
+
+            document.getElementById('selectedGridId').textContent = selectedGridId;
+            document.getElementById('gridClassBadge').textContent = `Kelas: ${tRow?.kelas_gambut || 'DF'}`;
+            document.getElementById('selectedGridVal').textContent = 
+                `TMAT: ${tRow ? tRow.tmat.toFixed(2) + 'm' : 'N/A'} | PFVI: ${pVal !== undefined ? pVal.toFixed(1) : 'N/A'}`;
+            document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/hari` : '0.0 mm/hari';
+            document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/hari` : '-';
+        }
+
+        function resetSimParams() {
+            const tRow = currentTmatMap[selectedGridId];
+            const pClass = tRow?.kelas_gambut || 'DF';
+            document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
+            document.getElementById('paramInitWtd').value = tRow ? tRow.tmat.toFixed(2) : -0.32;
+            document.getElementById('paramWfMult').value = 1.00;
+            runGridSimulation();
+        }
+
+        function runGridSimulation() {
+            const sy = parseFloat(document.getElementById('paramSy').value);
+            const initWtd = parseFloat(document.getElementById('paramInitWtd').value);
+            const wfMult = parseFloat(document.getElementById('paramWfMult').value);
+
+            document.getElementById('valSy').textContent = sy.toFixed(3);
+            document.getElementById('valInitWtd').textContent = `${initWtd.toFixed(2)} m`;
+            document.getElementById('valWfMult').textContent = `${wfMult.toFixed(2)}×`;
+
+            clearTimeout(simDebounceTimer);
+            simDebounceTimer = setTimeout(async () => {
+                const dateStr = document.getElementById('datePicker').value;
+                const yyyyMm = dateStr.slice(0, 7);
+                const startDate = `${yyyyMm}-01`;
+                const endDate = `${yyyyMm}-28`;
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/simulate-grid`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            grid_id: selectedGridId,
+                            start_date: startDate,
+                            end_date: endDate,
+                            specific_yield: sy,
+                            initial_tmat: initWtd,
+                            wf_multiplier: wfMult
+                        })
+                    });
+                    const json = await res.json();
+                    if (json.series && json.series.length > 0) {
+                        renderChart(
+                            json.series.map(s => s.tanggal.slice(8)),
+                            json.series.map(s => s.baseline_tmat),
+                            json.series.map(s => s.simulated_tmat)
+                        );
+                        return;
+                    }
+                } catch (e) {}
+
+                // Fallback simulasi lokal jika API belum aktif
+                const labels = [], baseArr = [], simArr = [];
+                let b = -0.32, s = initWtd;
+                for (let i = 1; i <= 15; i++) {
+                    labels.push(`H+${i}`);
+                    const P = i % 4 === 0 ? 10 : 0;
+                    b += (1 / 0.309) * ((P - 5.5) / 1000);
+                    s += (1 / sy) * ((P - (3.85 + 1.65 * wfMult)) / 1000);
+                    baseArr.push(parseFloat(b.toFixed(3)));
+                    simArr.push(parseFloat(s.toFixed(3)));
+                }
+                renderChart(labels, baseArr, simArr);
+            }, 150);
+        }
+
+        function renderChart(labels, baselineData, simData) {
+            const ctx = document.getElementById('tmatChart').getContext('2d');
+            if (tmatChartInstance) tmatChartInstance.destroy();
+
+            tmatChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'TMAT Simulasi',
+                            data: simData,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 1.5
+                        },
+                        {
+                            label: 'TMAT Baseline',
+                            data: baselineData,
+                            borderColor: '#94a3b8',
+                            borderDash: [4, 4],
+                            borderWidth: 1.5,
+                            tension: 0.3,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Kritis (-0.40m)',
+                            data: labels.map(() => -0.40),
+                            borderColor: 'rgba(244, 63, 94, 0.55)',
+                            borderWidth: 1,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 9 }, boxWidth: 10 } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y: { ticks: { color: '#94a3b8', font: { size: 9 } }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                    }
+                }
+            });
+        }
+
+        function switchLayer(layer) {
+            activeBaseLayer = layer;
+            document.getElementById('btn-tmat').className = layer === 'tmat'
+                ? 'px-2.5 py-1 rounded-md font-medium bg-emerald-600 text-white transition'
+                : 'px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition';
+            document.getElementById('btn-pfvi').className = layer === 'pfvi'
+                ? 'px-2.5 py-1 rounded-md font-medium bg-emerald-600 text-white transition'
+                : 'px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white transition';
+            updateLegendAndMetadata();
+            renderGeoJSONLayer();
+        }
+
+        function toggleOverlay(type) {
+            if (type === 'smap') {
+                showSmap = !showSmap;
+                showSmap ? map.addLayer(smapLayerGroup) : map.removeLayer(smapLayerGroup);
+                document.getElementById('dot-smap').className = `w-1.5 h-1.5 rounded-full ${showSmap ? 'bg-sky-400' : 'bg-slate-500'}`;
+            } else if (type === 'hotspot') {
+                showHotspot = !showHotspot;
+                showHotspot ? map.addLayer(hotspotLayerGroup) : map.removeLayer(hotspotLayerGroup);
+                document.getElementById('dot-hotspot').className = `w-1.5 h-1.5 rounded-full ${showHotspot ? 'bg-rose-500' : 'bg-slate-500'}`;
+            }
+        }
+
+        function updateLegendAndMetadata() {
+            const leg = document.getElementById('legendContainer');
+            const meta = document.getElementById('metadataContainer');
+            if (activeBaseLayer === 'tmat') {
+                leg.innerHTML = `
+                    <span class="font-semibold text-slate-200">TMAT:</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0ea5e9"></i> Basah (>-0.2m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></i> Waspada (-0.2 s.d -0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ef4444"></i> Kritis (<-0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#7f1d1d"></i> Sangat Kering (<-0.6m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-slate-500/40 border border-slate-500"></i> No Data</span>
+                `;
+                meta.innerHTML = `<span><strong>Satuan:</strong> meter (m)</span> • <span><strong>Resolusi:</strong> 0.05°</span> • <span><strong>Sumber:</strong> CHIRPS v3, CHIRTS-ERA5, Hooijer & Vernimmen (2026)</span>`;
+            } else {
+                leg.innerHTML = `
+                    <span class="font-semibold text-slate-200">PFVI:</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#2ca25f"></i> Rendah (0–75)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ffff66"></i> Sedang (>75–150)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#fd8d3c"></i> Tinggi (>150–225)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#bd0026"></i> Ekstrem (>225–300)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-slate-500/40 border border-slate-500"></i> No Data</span>
+                `;
+                meta.innerHTML = `<span><strong>Satuan:</strong> Indeks (0–300)</span> • <span><strong>Resolusi:</strong> 0.05°</span> • <span><strong>Sumber:</strong> Taufik et al. (2022) — Simulasi Historis</span>`;
+            }
+        }
+
+        // Waqf Financing Simulator
+        const INTERVENTION_CATALOG = {
+            patroli: { cost: 12000000, desc: "Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api." },
+            inspeksi: { cost: 8500000, desc: "Verifikasi lapangan kondisi TMAT/PFVI dan kalibrasi alat ukur muka air tanah." },
+            edukasi: { cost: 15000000, desc: "Pendampingan tata kelola lahan gambut tanpa bakar bagi masyarakat sekitar grid." },
+            sekat_kanal: { cost: 35000000, desc: "Konstruksi penahan aliran keluar (WF) pada kanal gambut terdrainase (DF/DB)." }
+        };
+
+        function calculateWaqfFinancing() {
+            const key = document.getElementById('interventionSelect').value;
+            const principal = parseFloat(document.getElementById('waqfPrincipal').value) || 0;
+            const rate = (parseFloat(document.getElementById('waqfReturnRate').value) || 0) / 100;
+            const share = (parseFloat(document.getElementById('waqfProgramShare').value) || 0) / 100;
+            const grant = parseFloat(document.getElementById('externalGrant').value) || 0;
+
+            const item = INTERVENTION_CATALOG[key];
+            const availableWaqf = principal * rate * share;
+            const gap = Math.max(0, item.cost - (availableWaqf + grant));
+
+            const fmt = (v) => `Rp ${Math.round(v).toLocaleString('id-ID')}`;
+            document.getElementById('interventionDesc').textContent = item.desc;
+            document.getElementById('outEstimatedCost').textContent = fmt(item.cost);
+            document.getElementById('outAvailableWaqf').textContent = fmt(availableWaqf);
+
+            const gapEl = document.getElementById('outFundingGap');
+            gapEl.textContent = gap === 0 ? "Rp 0 (Terpenuhi)" : fmt(gap);
+            gapEl.className = gap === 0 ? "font-mono font-bold text-emerald-400 text-sm" : "font-mono font-bold text-rose-400 text-sm";
+        }
+
+        function toggleDrawer(id) { document.getElementById(id).classList.toggle('hidden'); }
+
+        initApp();
+    </script>
 </body>
 </html>
