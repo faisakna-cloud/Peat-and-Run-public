@@ -54,7 +54,7 @@ def get_geojson():
 @app.get("/api/tmat")
 def get_tmat_by_date(date: str = "2019-05-10"):
     query = f"""
-        SELECT grid_id, WTD as tmat, CH as ch, ETO as eto, ET_WF as et_wf, kelas_gambut
+        SELECT grid_id, WTD as tmat, CH as ch, ET0 as eto, ET_WF as et_wf, kelas_gambut
         FROM '{TMAT_PARQUET}'
         WHERE strftime(tanggal, '%Y-%m-%d') = '{date}'
     """
@@ -136,7 +136,7 @@ def simulate_single_grid(req: SimulationRequest):
         SELECT strftime(tanggal, '%Y-%m-%d') as tanggal,
                kelas_gambut,
                CH as ch,
-               ETO as eto,
+               ET0 as eto,
                WTD as baseline_tmat,
                ET_WF as et_wf
         FROM '{TMAT_PARQUET}'
@@ -156,4 +156,32 @@ def simulate_single_grid(req: SimulationRequest):
         wtd_curr = req.initial_tmat if req.initial_tmat is not None else float(df.iloc[0]['baseline_tmat'])
 
         simulated_series = []
-        for idx, row in df.
+        for idx, row in df.iterrows():
+            if idx == 0:
+                simulated_series.append(round(wtd_curr, 4))
+            else:
+                pt = float(row['ch'])
+                et = float(row['eto'])
+                et_wf_base = float(row['et_wf'])
+                wf_base = max(0.0, et_wf_base - et)
+                wf_sim = wf_base * req.wf_multiplier
+
+                delta_wtd = (1.0 / max(0.05, sy)) * ((pt - (et + wf_sim)) / 1000.0)
+                wtd_curr = min(0.20, max(-2.0, wtd_curr + delta_wtd))
+                simulated_series.append(round(wtd_curr, 4))
+
+        df['simulated_tmat'] = simulated_series
+        return {
+            "grid_id": req.grid_id,
+            "kelas_gambut": peat_class,
+            "default_params": default_params,
+            "applied_sy": sy,
+            "series": df[['tanggal', 'ch', 'eto', 'baseline_tmat', 'simulated_tmat']].to_dict(orient="records")
+        }
+    except Exception as e:
+        print("Error Simulasi Grid:", e)
+        return {"grid_id": req.grid_id, "series": []}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("BACKEND.main:app", host="127.0.0.1", port=8000, reload=True)
