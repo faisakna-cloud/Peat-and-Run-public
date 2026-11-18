@@ -26,6 +26,8 @@ TMAT_PARQUET = os.path.join(DATA_DIR, "TMAT_Harian_Pulang_Pisau_2001_2019.parque
 PFVI_PARQUET = os.path.join(DATA_DIR, "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
 PFVI_JSON_DIR = os.path.join(DATA_DIR, "Website_JSON")
 GEOJSON_PATH = os.path.join(DATA_DIR, "Grid_Gambut_Pulang_Pisau.geojson")
+BOUNDARY_PATH = os.path.join(DATA_DIR, "Pulang_Pisau_Boundary.geojson")
+ROADS_PATH = os.path.join(DATA_DIR, "Pulang_Pisau_Roads.geojson")
 
 # Parameter teroptimasi dari Tabel 2 Riset (Hooijer & Vernimmen 2026)
 PEAT_PARAMS = {
@@ -48,6 +50,20 @@ class SimulationRequest(BaseModel):
 def get_geojson():
     if os.path.exists(GEOJSON_PATH):
         with open(GEOJSON_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"type": "FeatureCollection", "features": []}
+
+@app.get("/api/boundary")
+def get_boundary():
+    if os.path.exists(BOUNDARY_PATH):
+        with open(BOUNDARY_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"type": "FeatureCollection", "features": []}
+
+@app.get("/api/roads")
+def get_roads():
+    if os.path.exists(ROADS_PATH):
+        with open(ROADS_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
     return {"type": "FeatureCollection", "features": []}
 
