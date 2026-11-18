@@ -256,17 +256,17 @@
     <!-- 4. BOTTOM-LEFT GOOGLE MAPS LAYER SWITCHER THUMBNAIL (Image 1 Style) -->
     <div class="fixed bottom-6 left-3 z-30 pointer-events-auto">
         <div class="gmap-card p-1.5 flex items-center gap-1.5">
-            <button onclick="switchBasemap('voyager')" id="btn-bm-voyager" title="Peta Standar Google Maps"
-                class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-blue-600 text-white flex items-center gap-1">
-                <span>🗺️ Peta Jalan</span>
+            <button onclick="switchBasemap('dark')" id="btn-bm-dark" title="Peta Gelap Esri"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1">
+                <span>🌙 Peta Gelap (Esri)</span>
             </button>
             <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Citra Satelit Resolusi Tinggi"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
-                <span>🛰️ Satelit / Gedung</span>
+                <span>🛰️ Satelit (Esri)</span>
             </button>
-            <button onclick="switchBasemap('dark')" id="btn-bm-dark" title="Peta Gelap Esri"
+            <button onclick="switchBasemap('voyager')" id="btn-bm-voyager" title="Peta Jalan Bersih"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
-                <span>🌙 Peta Gelap</span>
+                <span>🗺️ Peta Jalan</span>
             </button>
         </div>
     </div>
@@ -411,29 +411,29 @@
     </footer>
 
     <script>
-        const API_BASE = 'http://127.0.0.1:8000';
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : window.location.origin;
 
-        // 1. BASEMAPS DEFINITION (Voyager, Satelit Esri, Peta Gelap)
+        // 1. BASEMAPS DEFINITION (Esri Peta Gelap, Esri Satelit, Peta Jalan)
         const map = L.map('map', { zoomControl: false }).setView([-2.85, 113.88], 9);
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        // Basemap 1: CartoDB Voyager (Google Maps Clean Style)
-        const voyagerBasemap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
+        // Basemap 1: Esri Dark Gray Base (Default)
+        const darkBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxNativeZoom: 16,
             maxZoom: 19
         });
 
         // Basemap 2: Esri World Imagery (Citra Satelit Resolusi Tinggi)
         const satelliteBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Maxar',
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
             maxNativeZoom: 19,
             maxZoom: 19
         });
 
-        // Basemap 3: Esri Dark Gray Base
-        const darkBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-            maxNativeZoom: 16,
+        // Basemap 3: CartoDB Voyager (Peta Jalan Bersih)
+        const voyagerBasemap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
             maxZoom: 19
         });
 
@@ -444,9 +444,9 @@
             opacity: 0.85
         });
 
-        let currentBasemap = 'voyager';
-        voyagerBasemap.addTo(map);
-        roadsOverlayLayer.addTo(map); // Default aktifkan layer jalan agar seperti Google Maps!
+        let currentBasemap = 'dark';
+        darkBasemap.addTo(map);
+        roadsOverlayLayer.addTo(map);
 
         function switchBasemap(mode) {
             if (mode === currentBasemap) return;

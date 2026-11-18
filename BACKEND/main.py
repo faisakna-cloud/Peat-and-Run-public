@@ -5,6 +5,8 @@ import duckdb
 import pandas as pd
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,6 +24,8 @@ app.add_middleware(
 )
 
 DATA_DIR = os.path.join(BASE_DIR, "DATA")
+FRONTEND_DIR = os.path.join(BASE_DIR, "FRONTEND")
+INDEX_HTML_PATH = os.path.join(FRONTEND_DIR, "index.html")
 TMAT_PARQUET = os.path.join(DATA_DIR, "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
 PFVI_PARQUET = os.path.join(DATA_DIR, "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").replace("\\", "/")
 PFVI_JSON_DIR = os.path.join(DATA_DIR, "Website_JSON")
@@ -45,6 +49,18 @@ class SimulationRequest(BaseModel):
     specific_yield: float | None = None
     initial_tmat: float | None = None
     wf_multiplier: float = 1.0
+
+@app.get("/")
+def read_root():
+    if os.path.exists(INDEX_HTML_PATH):
+        return FileResponse(INDEX_HTML_PATH)
+    return {"message": "RAWAT GAMBUT API running. FRONTEND/index.html not found."}
+
+@app.get("/index.html")
+def read_index():
+    if os.path.exists(INDEX_HTML_PATH):
+        return FileResponse(INDEX_HTML_PATH)
+    return {"message": "FRONTEND/index.html not found."}
 
 @app.get("/api/geojson")
 def get_geojson():
@@ -198,6 +214,15 @@ def simulate_single_grid(req: SimulationRequest):
         print("Error Simulasi Grid:", e)
         return {"grid_id": req.grid_id, "series": []}
 
+# Mount static files jika folder FRONTEND ada
+if os.path.exists(FRONTEND_DIR):
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+    js_dir = os.path.join(FRONTEND_DIR, "js")
+    if os.path.exists(js_dir):
+        app.mount("/js", StaticFiles(directory=js_dir), name="js")
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("BACKEND.main:app", host="127.0.0.1", port=8000, reload=True)
+    port = int(os.environ.get("PORT", 8000))
+    app_module = "main:app" if os.path.exists("main.py") else "BACKEND.main:app"
+    uvicorn.run(app_module, host="0.0.0.0", port=port, reload=True)

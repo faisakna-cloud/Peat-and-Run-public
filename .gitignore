@@ -181,4 +181,6 @@ cython_debug/
 .cursorindexingignore
 *.nc
 *.zip
-DATA/
+# Allow DATA folder for deployment (exclude raw NetCDF via *.nc above)
+DATA/Tmax/
+DATA/Tmin/
