@@ -109,8 +109,6 @@ TMAT_LOCAL = DATA_DIR / 'TMAT_Harian_Pulang_Pisau_2001_2019.parquet'
 
 
 def read_tmat(year=None):
-    if TMAT_LOCAL.exists():
-        return str(TMAT_LOCAL)
     if year:
         return parquet_file(year)
     raise HTTPException(502, 'Data TMAT tidak tersedia')
@@ -168,15 +166,17 @@ def api_tmat(date: str):
     target = valid_date(date)
     try:
         path = read_tmat(target.year)
+        grid_classes = classes()
         with duckdb.connect() as con:
             rows = con.execute(
-                'SELECT grid_id, CH, ET0, WTD, kelas_gambut '
-                'FROM read_parquet(?) WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
+                'SELECT grid_id, rainfall_rnl_mm, et0_mm, wtd_m '
+                'FROM read_parquet(?) WHERE CAST(obs_date AS DATE) = ? ORDER BY grid_id',
                 [path, target.isoformat()],
             ).fetchall()
         data = [
-            {'grid_id': gid, 'tmat': number(wtd), 'ch': number(ch), 'eto': number(eto), 'kelas_gambut': klass}
-            for gid, ch, eto, wtd, klass in rows
+            {'grid_id': gid, 'tmat': number(wtd), 'ch': number(ch), 'eto': number(eto),
+             'kelas_gambut': grid_classes.get(str(gid))}
+            for gid, ch, eto, wtd in rows
         ]
     except Exception:
         data = tmat_fallback()
@@ -206,8 +206,8 @@ def api_tmat_timeseries(grid_id: str, start_date: str, end_date: str):
     path = read_tmat(start.year)
     with duckdb.connect() as con:
         rows = con.execute(
-            'SELECT CAST(tanggal AS DATE), WTD, CH, ET0 '
-            'FROM read_parquet(?) WHERE grid_id = ? AND tanggal BETWEEN ? AND ? ORDER BY tanggal',
+            'SELECT CAST(obs_date AS DATE), wtd_m, rainfall_rnl_mm, et0_mm '
+            'FROM read_parquet(?) WHERE grid_id = ? AND obs_date BETWEEN ? AND ? ORDER BY obs_date',
             [path, grid_id, start.isoformat(), end.isoformat()],
         ).fetchall()
     return {'grid_id': grid_id, 'series': [
@@ -219,16 +219,17 @@ def api_tmat_timeseries(grid_id: str, start_date: str, end_date: str):
 @app.post('/api/simulate-grid')
 def api_simulate_grid(request: GridSimulationRequest):
     path = read_tmat(request.start_date.year)
+    grid_classes = classes()
     with duckdb.connect() as con:
         rows = con.execute(
-            'SELECT CAST(tanggal AS DATE), CH, ET0, WTD, kelas_gambut '
-            'FROM read_parquet(?) WHERE grid_id = ? AND tanggal BETWEEN ? AND ? ORDER BY tanggal',
+            'SELECT CAST(obs_date AS DATE), rainfall_rnl_mm, et0_mm, wtd_m '
+            'FROM read_parquet(?) WHERE grid_id = ? AND obs_date BETWEEN ? AND ? ORDER BY obs_date',
             [path, request.grid_id, request.start_date.isoformat(), request.end_date.isoformat()],
         ).fetchall()
     if not rows:
         raise HTTPException(404, 'Grid atau rentang tanggal tidak ditemukan')
 
-    klass = rows[0][4] or 'DF'
+    klass = grid_classes.get(str(request.grid_id)) or 'DF'
     params = PEAT_PARAMS.get(klass, PEAT_PARAMS['DF'])
     wf_below = params['WF_below'] * request.wf_multiplier
     wf_above = params['WF_above'] * request.wf_multiplier

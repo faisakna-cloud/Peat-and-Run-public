@@ -230,11 +230,6 @@
             <span>〰️ Mode Kontur</span>
         </button>
 
-        <!-- Layer Jalan & Akses Evakuasi -->
-        <button onclick="toggleRoadsOverlay()" id="btn-roads-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>🛣️ Jaringan Jalan PU</span>
-        </button>
-
         <!-- Batas Resmi Kabupaten Pulang Pisau -->
         <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
             <span>🗺️ Batas Pulang Pisau</span>
@@ -248,7 +243,7 @@
         <!-- Date Picker Pill -->
         <div class="gmap-pill px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-slate-700">
             <span class="text-slate-400">📅</span>
-            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01" max="2019-12-31"
+            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01" max="2025-12-31"
                 onchange="loadSpatialData()" class="bg-transparent text-xs text-slate-800 font-semibold focus:outline-none cursor-pointer">
         </div>
     </div>
@@ -263,10 +258,6 @@
             <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Citra Satelit Resolusi Tinggi"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
                 <span>🛰️ Satelit (Esri)</span>
-            </button>
-            <button onclick="switchBasemap('voyager')" id="btn-bm-voyager" title="Peta Jalan Bersih"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
-                <span>🗺️ Peta Jalan</span>
             </button>
         </div>
     </div>
@@ -431,31 +422,17 @@
             maxZoom: 19
         });
 
-        // Basemap 3: CartoDB Voyager (Peta Jalan Bersih)
-        const voyagerBasemap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
-            maxZoom: 19
-        });
-
         // Overlay Jaringan Jalan Global Esri
-        const roadsOverlayLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Roads &copy; Esri',
-            maxZoom: 19,
-            opacity: 0.85
-        });
-
         let currentBasemap = 'dark';
         darkBasemap.addTo(map);
-        roadsOverlayLayer.addTo(map);
 
         function switchBasemap(mode) {
             if (mode === currentBasemap) return;
-            map.removeLayer(voyagerBasemap);
             map.removeLayer(satelliteBasemap);
             map.removeLayer(darkBasemap);
 
             currentBasemap = mode;
-            ['btn-bm-voyager', 'btn-bm-satellite', 'btn-bm-dark'].forEach(id => {
+            ['btn-bm-satellite', 'btn-bm-dark'].forEach(id => {
                 const el = document.getElementById(id);
                 el.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1';
             });
@@ -466,20 +443,16 @@
             } else if (mode === 'dark') {
                 darkBasemap.addTo(map);
                 document.getElementById('btn-bm-dark').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
-            } else {
-                voyagerBasemap.addTo(map);
-                document.getElementById('btn-bm-voyager').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
             }
 
             // Pertahankan overlay jalan di atas basemap
-            if (showRoadsOverlay && !map.hasLayer(roadsOverlayLayer)) roadsOverlayLayer.addTo(map);
             renderSpatialVisuals();
         }
 
         // STATE APLIKASI
         let activeBaseLayer = 'tmat'; // 'tmat' atau 'pfvi'
         let contourMode = false;
-        let showRoadsOverlay = true;
+        let showRoadsOverlay = false;
         let showBoundary = true;
         let filterRescuePriority = false;
         let selectedGridId = '113.55_-2.80';
@@ -651,7 +624,8 @@
                                 </div>
                             `);
                         }
-                    }).addTo(map);
+                    });
+                    if (showRoadsOverlay) roadsVectorLayer.addTo(map);
                 }
             } catch (e) {}
         }
@@ -857,10 +831,21 @@
             const catEl = document.getElementById('txtPriorityCategory');
             const advEl = document.getElementById('txtPriorityAdvice');
 
-            if (access.distanceKm <= 5.0) {
-                catEl.textContent = "🚨 Prioritas 1: Respon Cepat Darat (< 5 km)";
+            const dryExtreme = (tRow?.tmat !== undefined && tRow.tmat <= -0.60) || (pVal !== undefined && pVal > 225);
+            const dryCritical = (tRow?.tmat !== undefined && tRow.tmat <= -0.40) || (pVal !== undefined && pVal > 150);
+
+            if (dryExtreme && access.distanceKm <= 12.0) {
+                catEl.textContent = "🚨 Prioritas 1: Zona Ekstrem & Respon Cepat (< 12 km)";
                 catEl.className = "font-bold text-rose-700";
-                advEl.textContent = `Sangat dekat dari jalan raya (${access.roadName}). Armada truk tangki pemadam & regu MPA darat dapat tiba dalam < 30 menit.`;
+                advEl.textContent = `TMAT/PFVI menunjukkan kekeringan ekstrem. Jalur terdekat adalah ${access.roadName} (${access.distanceKm} km); prioritaskan pemadaman darat dan instalasi sekat kanal.`;
+            } else if (dryCritical && access.distanceKm <= 12.0) {
+                catEl.textContent = "⚠️ Prioritas 2: Zona Kritis & Akses Terbatas (5–12 km)";
+                catEl.className = "font-bold text-amber-700";
+                advEl.textContent = `Grid berada di ambang kering kritis. Siapkan patroli, pompa apung, dan akses melalui kanal terdekat (${access.distanceKm} km).`;
+            } else if (access.distanceKm <= 5.0) {
+                catEl.textContent = "🚒 Prioritas 3: Akses Darat Dekat, Risiko Rendah–Sedang";
+                catEl.className = "font-bold text-blue-700";
+                advEl.textContent = `Sangat dekat dari jalan raya (${access.roadName}). Tetap pantau TMAT/PFVI sebelum eskalasi darurat.`;
             } else if (access.distanceKm <= 12.0) {
                 catEl.textContent = "⚠️ Prioritas 2: Respon Jalur Kanal & Pompa Apung (5–12 km)";
                 catEl.className = "font-bold text-amber-700";
@@ -925,13 +910,13 @@
         function toggleRoadsOverlay() {
             showRoadsOverlay = !showRoadsOverlay;
             if (showRoadsOverlay) {
-                map.addLayer(roadsOverlayLayer);
                 if (roadsVectorLayer) map.addLayer(roadsVectorLayer);
-                document.getElementById('btn-roads-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
+                const toggleButton = document.getElementById('btn-roads-toggle');
+                if (toggleButton) toggleButton.className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
             } else {
-                map.removeLayer(roadsOverlayLayer);
                 if (roadsVectorLayer) map.removeLayer(roadsVectorLayer);
-                document.getElementById('btn-roads-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+                const toggleButton = document.getElementById('btn-roads-toggle');
+                if (toggleButton) toggleButton.className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
             }
         }
 
