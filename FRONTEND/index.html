@@ -739,7 +739,7 @@
                     layer.bindTooltip(`
                         <div class="text-xs font-sans">
                             <strong class="text-blue-600">Grid: ${gid}</strong> (${tRow?.kelas_gambut || 'DF'})<br>
-                            TMAT: <strong>${tRow ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
+                            TMAT: <strong>${tRow?.tmat !== null && tRow?.tmat !== undefined ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
                             PFVI: <strong>${pVal !== undefined ? pVal.toFixed(1) + ' (' + getPfviLabel(pVal) + ')' : 'N/A'}</strong><br>
                             <span class="text-slate-500">Akses Jalan Terdekat: <strong>${access.distanceKm} km</strong></span>
                         </div>
@@ -816,7 +816,7 @@
 
             document.getElementById('selectedGridId').textContent = selectedGridId;
             document.getElementById('gridClassBadge').textContent = `Kelas: ${tRow?.kelas_gambut || 'DF'}`;
-            document.getElementById('selectedGridTmat').textContent = tRow ? `${tRow.tmat.toFixed(2)} m` : '-0.32 m';
+            document.getElementById('selectedGridTmat').textContent = tRow?.tmat !== null && tRow?.tmat !== undefined ? `${tRow.tmat.toFixed(2)} m` : 'N/A';
             document.getElementById('selectedGridPfvi').textContent = pVal !== undefined ? `${pVal.toFixed(1)} (${getPfviLabel(pVal)})` : '-';
             document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/hr` : '0.0 mm/hr';
             document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/hr` : '-';
@@ -954,7 +954,7 @@
             const tRow = currentTmatMap[selectedGridId];
             const pClass = tRow?.kelas_gambut || 'DF';
             document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
-            document.getElementById('paramInitWtd').value = tRow ? tRow.tmat.toFixed(2) : -0.32;
+            document.getElementById('paramInitWtd').value = tRow?.tmat !== null && tRow?.tmat !== undefined ? tRow.tmat.toFixed(2) : -0.32;
             document.getElementById('paramWfMult').value = 1.00;
             runGridSimulation();
         }
