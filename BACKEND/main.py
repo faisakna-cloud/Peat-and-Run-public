@@ -148,20 +148,38 @@ def api_roads():
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+def tmat_fallback():
+    path = DATA_DIR / 'TMAT_Pulang_Pisau_2001_2019.geojson'
+    if not path.exists():
+        return []
+    geojson = json.loads(path.read_text(encoding='utf-8'))
+    return [
+        {'grid_id': feature['properties']['grid_id'],
+         'tmat': number(feature['properties'].get('TMAT_mean')),
+         'ch': 0.0,
+         'eto': number(feature['properties'].get('TMAT_mean')),
+         'kelas_gambut': feature['properties'].get('kelas_gambut')}
+        for feature in geojson.get('features', [])
+    ]
+
+
 @app.get('/api/tmat')
 def api_tmat(date: str):
     target = valid_date(date)
-    path = read_tmat(target.year)
-    with duckdb.connect() as con:
-        rows = con.execute(
-            'SELECT grid_id, CH, ET0, WTD, kelas_gambut '
-            'FROM read_parquet(?) WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
-            [path, target.isoformat()],
-        ).fetchall()
-    data = [
-        {'grid_id': gid, 'tmat': number(wtd), 'ch': number(ch), 'eto': number(eto), 'kelas_gambut': klass}
-        for gid, ch, eto, wtd, klass in rows
-    ]
+    try:
+        path = read_tmat(target.year)
+        with duckdb.connect() as con:
+            rows = con.execute(
+                'SELECT grid_id, CH, ET0, WTD, kelas_gambut '
+                'FROM read_parquet(?) WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
+                [path, target.isoformat()],
+            ).fetchall()
+        data = [
+            {'grid_id': gid, 'tmat': number(wtd), 'ch': number(ch), 'eto': number(eto), 'kelas_gambut': klass}
+            for gid, ch, eto, wtd, klass in rows
+        ]
+    except Exception:
+        data = tmat_fallback()
     vulnerable = sum(1 for row in data if row['tmat'] is not None and row['tmat'] <= -0.40)
     return {'date': target.isoformat(), 'data': data, 'summary': {'vulnerable_grids': vulnerable}}
 

@@ -4,7 +4,7 @@
       "src": "api/index.py",
       "use": "@vercel/python",
       "config": {
-        "excludeFiles": "{DATA/**/*.parquet,DATA/TMAT_Pulang_Pisau_2001_2019.geojson,DATA/Grid_Gambut_Pulang_Pisau.geojson,DATA/sample/**,tests/**,config/**,README.md,Dockerfile,run_model.py}"
+        "excludeFiles": "{DATA/**/*.parquet,DATA/sample/**,tests/**,config/**,README.md,Dockerfile,run_model.py}"
       }
     },
     { "src": "FRONTEND/**", "use": "@vercel/static" }
