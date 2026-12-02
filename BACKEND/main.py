@@ -189,7 +189,8 @@ def api_pfvi(date: str):
     target = valid_date(date)
     path = DATA_DIR / 'Website_JSON' / f'PFVI_{target.year}_{target.month:02d}.json'
     if not path.exists():
-        raise HTTPException(404, 'Data PFVI untuk bulan tersebut tidak tersedia')
+        return {'date': target.isoformat(), 'data': [],
+                'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
     monthly = json.loads(path.read_text(encoding='utf-8'))
     values = monthly.get(target.isoformat())
     if values is None:
@@ -203,13 +204,18 @@ def api_pfvi(date: str):
 def api_tmat_timeseries(grid_id: str, start_date: str, end_date: str):
     start = valid_date(start_date)
     end = valid_date(end_date)
-    path = read_tmat(start.year)
+    rows = []
     with duckdb.connect() as con:
-        rows = con.execute(
+        for year in range(start.year, end.year + 1):
+            path = read_tmat(year)
+            year_start = max(start, Date(year, 1, 1))
+            year_end = min(end, Date(year, 12, 31))
+            year_rows = con.execute(
             'SELECT CAST(obs_date AS DATE), wtd_m, rainfall_rnl_mm, et0_mm '
             'FROM read_parquet(?) WHERE grid_id = ? AND obs_date BETWEEN ? AND ? ORDER BY obs_date',
-            [path, grid_id, start.isoformat(), end.isoformat()],
-        ).fetchall()
+            [path, grid_id, year_start.isoformat(), year_end.isoformat()],
+            ).fetchall()
+            rows.extend(year_rows)
     return {'grid_id': grid_id, 'series': [
         {'tanggal': str(tanggal), 'tmat': number(wtd), 'ch': number(ch), 'eto': number(eto)}
         for tanggal, wtd, ch, eto in rows

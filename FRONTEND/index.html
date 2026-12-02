@@ -69,21 +69,9 @@
 
     <!-- 2. TOP-LEFT FLOATING GOOGLE MAPS CARD -->
     <div class="fixed top-3 left-3 z-30 flex flex-col gap-2 w-80 md:w-96 pointer-events-auto">
-        <!-- Search Box Bar -->
-        <div class="gmap-card p-2 flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-            </div>
-            <input type="text" id="searchInput" placeholder="Cari Grid ID / Lokasi di Pulang Pisau..."
-                class="flex-1 bg-transparent text-xs text-slate-800 font-medium focus:outline-none placeholder-slate-400"
-                onkeydown="if(event.key==='Enter') searchGrid(this.value)">
-            <button onclick="searchGrid(document.getElementById('searchInput').value)" class="text-xs text-blue-600 hover:text-blue-700 font-semibold px-2 py-1">
-                Cari
-            </button>
-            <div class="h-4 w-px bg-slate-300"></div>
-            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="text-slate-400 hover:text-slate-600 p-1">
+        <!-- Info Card Toggle -->
+        <div class="flex justify-end">
+            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="gmap-card text-slate-500 hover:text-slate-700 p-2 pointer-events-auto">
                 <svg id="chevronIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
@@ -107,8 +95,7 @@
                     <span>📍 Kalimantan Tengah • Kawasan Eks-PLG</span>
                 </p>
                 <div class="mt-2.5 flex items-center gap-3 text-[11px] text-blue-50 bg-black/15 p-1.5 rounded-lg">
-                    <span class="flex items-center gap-1 font-medium">⛅ 31°C Sebagian Berawan</span>
-                    <span>•</span>
+                    
                     <span id="overviewGridCount">296 Grid Pantau</span>
                     <span>•</span>
                     <span id="overviewHighRisk" class="text-amber-300 font-semibold">4 Rawan</span>
@@ -317,9 +304,15 @@
 
         <!-- Grafik Chart.js -->
         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex-1 min-h-[190px] flex flex-col">
-            <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[10px] font-bold text-slate-700">Grafik TMAT: Baseline vs Simulasi</span>
-                <span class="text-[9px] text-rose-600 font-semibold">Ambang Kritis: -0.40m</span>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-bold text-slate-700">Grafik TMAT</span>
+                <div class="flex items-center gap-1">
+                    <input type="date" id="chartStartDate" value="2025-05-01" min="2001-01-01" max="2025-12-31"
+                        onchange="loadGridChartRange()" class="w-[92px] text-[9px] border border-slate-200 rounded px-1 py-0.5">
+                    <span class="text-[9px] text-slate-400">–</span>
+                    <input type="date" id="chartEndDate" value="2025-05-31" min="2001-01-01" max="2025-12-31"
+                        onchange="loadGridChartRange()" class="w-[92px] text-[9px] border border-slate-200 rounded px-1 py-0.5">
+                </div>
             </div>
             <div class="relative flex-1 w-full">
                 <canvas id="tmatChart"></canvas>
@@ -657,31 +650,43 @@
             const date = document.getElementById('datePicker').value;
             document.getElementById('lblDate').textContent = date;
 
-            try {
-                const [tmatRes, pfviRes] = await Promise.all([
-                    fetch(`${API_BASE}/api/tmat?date=${date}`),
-                    fetch(`${API_BASE}/api/pfvi?date=${date}`)
-                ]);
+            const monthStart = `${date.slice(0, 7)}-01`;
+            const monthYear = Number(date.slice(0, 4));
+            const monthNumber = Number(date.slice(5, 7));
+            const lastDay = new Date(monthYear, monthNumber, 0).getDate();
+            const monthEnd = `${date.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`;
+            document.getElementById('chartStartDate').value = monthStart;
+            document.getElementById('chartEndDate').value = monthEnd;
 
+            try {
+                const tmatUrl = `${API_BASE}/api/tmat?date=${encodeURIComponent(date)}&v=${Date.now()}`;
+                const tmatRes = await fetch(tmatUrl, { cache: 'no-store' });
+                if (!tmatRes.ok) throw new Error(`TMAT HTTP ${tmatRes.status}`);
                 const tmatJson = await tmatRes.json();
-                const pfviJson = await pfviRes.json();
 
                 currentTmatMap = {};
                 (tmatJson.data || []).forEach(row => { currentTmatMap[row.grid_id] = row; });
 
+                document.getElementById('overviewGridCount').textContent = `${tmatJson.data?.length || 296} Grid Pantau`;
+                document.getElementById('overviewHighRisk').textContent = `${tmatJson.summary?.vulnerable_grids || 0} Rawan Kritis`;
+            } catch (e) {
+                currentTmatMap = {};
+                document.getElementById('overviewGridCount').textContent = '0 Grid Pantau';
+                document.getElementById('overviewHighRisk').textContent = 'Data Tidak Tersedia';
+            }
+
+            try {
+                const pfviRes = await fetch(`${API_BASE}/api/pfvi?date=${encodeURIComponent(date)}&v=${Date.now()}`, { cache: 'no-store' });
+                const pfviJson = pfviRes.ok ? await pfviRes.json() : { data: [] };
                 currentPfviMap = {};
                 (pfviJson.data || []).forEach(row => { currentPfviMap[row.grid_id] = row.pfvi; });
-
-                document.getElementById('overviewGridCount').textContent = `${tmatJson.data?.length || 296} Grid Pantau`;
-                document.getElementById('overviewHighRisk').textContent = `${tmatJson.summary?.vulnerable_grids || 4} Rawan Kritis`;
             } catch (e) {
-                currentTmatMap = { '113.55_-2.80': { grid_id: '113.55_-2.80', tmat: -0.32, ch: 0, eto: 4.12, kelas_gambut: 'DF' } };
-                currentPfviMap = { '113.55_-2.80': 61.01 };
+                currentPfviMap = {};
             }
 
             renderSpatialVisuals();
             updateSelectedGridPanel();
-            runGridSimulation();
+            loadGridChartRange();
         }
 
         function renderSpatialVisuals() {
@@ -959,6 +964,36 @@
             runGridSimulation();
         }
 
+        async function loadGridChartRange() {
+            const startInput = document.getElementById('chartStartDate');
+            const endInput = document.getElementById('chartEndDate');
+            if (!startInput || !endInput) return;
+
+            const startDate = startInput.value;
+            const endDate = endInput.value;
+            if (!startDate || !endDate || startDate > endDate) return;
+
+            try {
+                const params = new URLSearchParams({
+                    grid_id: selectedGridId,
+                    start_date: startDate,
+                    end_date: endDate
+                });
+                const res = await fetch(`${API_BASE}/api/tmat/timeseries?${params}&v=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`Timeseries HTTP ${res.status}`);
+                const json = await res.json();
+                const series = json.series || [];
+                if (series.length) {
+                    const labels = series.map(row => row.tanggal.slice(0, 10));
+                    const baseline = series.map(row => row.tmat);
+                    renderChart(labels, baseline, null);
+                    return;
+                }
+            } catch (e) {}
+
+            renderChart([], [], null);
+        }
+
         function runGridSimulation() {
             const sy = parseFloat(document.getElementById('paramSy').value);
             const initWtd = parseFloat(document.getElementById('paramInitWtd').value);
@@ -1018,12 +1053,9 @@
             const ctx = document.getElementById('tmatChart').getContext('2d');
             if (tmatChartInstance) tmatChartInstance.destroy();
 
-            tmatChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        {
+            const datasets = [];
+            if (simData) {
+                datasets.push({
                             label: 'Simulasi (Skenario)',
                             data: simData,
                             borderColor: '#1a73e8',
@@ -1032,7 +1064,9 @@
                             tension: 0.3,
                             fill: true,
                             pointRadius: 1.5
-                        },
+                        });
+            }
+            datasets.push(
                         {
                             label: 'Baseline Historis',
                             data: baselineData,
@@ -1049,8 +1083,11 @@
                             borderWidth: 1,
                             pointRadius: 0
                         }
-                    ]
-                },
+            );
+
+            tmatChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels: labels, datasets: datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
