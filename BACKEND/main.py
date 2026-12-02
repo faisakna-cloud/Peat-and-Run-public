@@ -116,14 +116,6 @@ def read_tmat(year=None):
     raise HTTPException(502, 'Data TMAT tidak tersedia')
 
 
-@app.get('/', include_in_schema=False)
-def index():
-    return FileResponse(FRONTEND_DIR / 'index.html')
-
-
-app.mount('/js', StaticFiles(directory=FRONTEND_DIR / 'js'), name='frontend-js')
-
-
 @app.get('/api/health')
 def health():
     return {'status': 'ok', 'storage': STORAGE_URL}
