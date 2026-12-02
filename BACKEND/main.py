@@ -92,8 +92,20 @@ def grid_geojson():
         raise HTTPException(502, 'Grid Supabase tidak dapat dibaca') from exc
 
 
+def local_classes():
+    path = DATA_DIR / 'Grid_Gambut_Pulang_Pisau.geojson'
+    if not path.exists():
+        return {}
+    geojson = json.loads(path.read_text(encoding='utf-8'))
+    return {str(feature['properties'].get('grid_id')): feature['properties'].get('kelas_gambut')
+            for feature in geojson.get('features', [])}
+
+
 def classes():
-    return {f['properties']['grid_id']: f['properties']['kelas_gambut'] for f in grid_geojson()['features']}
+    try:
+        return {f['properties']['grid_id']: f['properties']['kelas_gambut'] for f in grid_geojson()['features']}
+    except Exception:
+        return local_classes()
 
 
 class GridSimulationRequest(BaseModel):
@@ -166,7 +178,7 @@ def api_tmat(date: str):
     target = valid_date(date)
     try:
         path = read_tmat(target.year)
-        grid_classes = classes()
+        grid_classes = local_classes()
         with duckdb.connect() as con:
             rows = con.execute(
                 'SELECT grid_id, rainfall_rnl_mm, et0_mm, wtd_m '
@@ -225,7 +237,7 @@ def api_tmat_timeseries(grid_id: str, start_date: str, end_date: str):
 @app.post('/api/simulate-grid')
 def api_simulate_grid(request: GridSimulationRequest):
     path = read_tmat(request.start_date.year)
-    grid_classes = classes()
+    grid_classes = local_classes()
     with duckdb.connect() as con:
         rows = con.execute(
             'SELECT CAST(obs_date AS DATE), rainfall_rnl_mm, et0_mm, wtd_m '
