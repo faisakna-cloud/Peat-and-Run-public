@@ -185,3 +185,5 @@ cython_debug/
 DATA/Tmax/
 DATA/Tmin/
 .env
+.vercel
+.env*
