@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAWAT GAMBUT / PeatGuard — GDSS, Akses Jalan & Waqf Financing Simulator</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Heatmap untuk Mode Kontur Halus -->
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body, html {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #f1f5f9;
+        }
+
+        #map { position: absolute; inset: 0; z-index: 1; }
+
+        /* Google Maps Floating Card Aesthetic */
+        .gmap-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.15), 0 2px 6px -1px rgba(15, 23, 42, 0.08);
+            border-radius: 16px;
+        }
+
+        .gmap-pill {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(203, 213, 225, 0.8);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gmap-pill:hover {
+            background: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .gmap-pill.active {
+            background: #1a73e8;
+            color: #ffffff;
+            border-color: #1a73e8;
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.35);
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.5); border-radius: 10px; }
+    </style>
+</head>
+
+<body class="text-slate-800 select-none">
+
+    <!-- 1. PETA FULLSCREEN -->
+    <div id="map"></div>
+
+    <!-- 2. TOP-LEFT FLOATING GOOGLE MAPS CARD -->
+    <div class="fixed top-3 left-3 z-30 flex flex-col gap-2 w-80 md:w-96 pointer-events-auto">
+        <!-- Search Box Bar -->
+        <div class="gmap-card p-2 flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            <input type="text" id="searchInput" placeholder="Cari Grid ID / Lokasi di Pulang Pisau..."
+                class="flex-1 bg-transparent text-xs text-slate-800 font-medium focus:outline-none placeholder-slate-400"
+                onkeydown="if(event.key==='Enter') searchGrid(this.value)">
+            <button onclick="searchGrid(document.getElementById('searchInput').value)" class="text-xs text-blue-600 hover:text-blue-700 font-semibold px-2 py-1">
+                Cari
+            </button>
+            <div class="h-4 w-px bg-slate-300"></div>
+            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="text-slate-400 hover:text-slate-600 p-1">
+                <svg id="chevronIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Google Maps Location & Overview Card (Image 1 Style) -->
+        <div id="infoCard" class="gmap-card overflow-hidden transition-all duration-300">
+            <!-- Blue Top Banner -->
+            <div class="bg-gradient-to-r from-blue-600 to-sky-600 p-3.5 text-white">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">
+                        GDSS Gambut Pulang Pisau
+                    </span>
+                    <span id="apiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 border border-emerald-300/40">
+                        API Terhubung
+                    </span>
+                </div>
+                <h1 class="text-lg font-bold tracking-tight">Kabupaten Pulang Pisau</h1>
+                <p class="text-[11px] text-blue-100 mt-0.5 flex items-center gap-1">
+                    <span>📍 Kalimantan Tengah • Kawasan Eks-PLG</span>
+                </p>
+                <div class="mt-2.5 flex items-center gap-3 text-[11px] text-blue-50 bg-black/15 p-1.5 rounded-lg">
+                    <span class="flex items-center gap-1 font-medium">⛅ 31°C Sebagian Berawan</span>
+                    <span>•</span>
+                    <span id="overviewGridCount">296 Grid Pantau</span>
+                    <span>•</span>
+                    <span id="overviewHighRisk" class="text-amber-300 font-semibold">4 Rawan</span>
+                </div>
+            </div>
+
+            <!-- Action Buttons (Directions, Fire Priority, Contour, Waqf) -->
+            <div class="p-3 grid grid-cols-4 gap-1.5 border-b border-slate-100 text-center">
+                <button onclick="toggleRoadsOverlay()" id="btnActionRoad" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                    <div class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center mb-1 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                        </svg>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-600">Akses Jalan</span>
+                </button>
+
+                <button onclick="toggleRescuePriority()" id="btnActionPriority" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                    <div class="w-9 h-9 rounded-full bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center mb-1 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-600">Tolong Cepat</span>
+                </button>
+
+                <button onclick="toggleContourMode()" id="btnActionContour" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                    <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center mb-1 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
+                        </svg>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-600">Kontur Halus</span>
+                </button>
+
+                <button onclick="toggleDrawer('rightDrawer')" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                    <div class="w-9 h-9 rounded-full bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center mb-1 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <span class="text-[10px] font-medium text-slate-600">Simulasi Wakaf</span>
+                </button>
+            </div>
+
+            <!-- Detail Grid Terpilih & Analisis Akses Jalan -->
+            <div class="p-3 text-xs space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                        Grid: <span id="selectedGridId" class="font-mono text-blue-600">113.55_-2.80</span>
+                    </span>
+                    <span id="gridClassBadge" class="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-amber-100 text-amber-800">
+                        Kelas: DF
+                    </span>
+                </div>
+
+                <!-- Nilai TMAT & PFVI -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                    <div>
+                        <span class="text-[10px] text-slate-400 block">TMAT (<span id="lblDate">2019-05-10</span>)</span>
+                        <span id="selectedGridTmat" class="text-sm font-bold text-slate-800">-0.32 m</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-400 block">Indeks Kerentanan Api</span>
+                        <span id="selectedGridPfvi" class="text-sm font-bold text-emerald-600">61.0 (Rendah)</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-400 block">Curah Hujan (CH)</span>
+                        <span id="selectedGridCH" class="text-xs font-semibold text-slate-700">0.0 mm/hr</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] text-slate-400 block">Evapotranspirasi (ET₀)</span>
+                        <span id="selectedGridETO" class="text-xs font-semibold text-slate-700">4.12 mm/hr</span>
+                    </div>
+                </div>
+
+                <!-- Emergency Accessibility Card (GDSS Prioritas Penyelamatan) -->
+                <div id="rescuePriorityBox" class="bg-amber-50/80 border border-amber-200/80 p-2.5 rounded-xl text-[11px] space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-amber-900 flex items-center gap-1">
+                            <span>🚒 Aksesibilitas Evakuasi Api:</span>
+                        </span>
+                        <span id="badgeRoadDist" class="px-2 py-0.5 rounded-full font-mono font-bold text-[10px] bg-amber-200 text-amber-900">
+                            ~3.2 km
+                        </span>
+                    </div>
+                    <div id="txtPriorityCategory" class="font-semibold text-amber-800">
+                        Prioritas 1: Respon Cepat Darat (< 5 km)
+                    </div>
+                    <p id="txtPriorityAdvice" class="text-[10px] text-amber-700 leading-tight">
+                        Akses jalan sangat dekat. Truk tangki damkar & MPA darat dapat tiba dalam < 30 menit dari Jl. Trans Kalimantan / Poros Maliku.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <button onclick="toggleDrawer('leftDrawer')" class="w-full py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                        <span>📊 Buka Simulasi Hidrologi Grid</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. TOP CATEGORY PILL BAR (GOOGLE MAPS STYLE CHIPS) -->
+    <div class="fixed top-3 left-84 md:left-[412px] right-3 z-20 overflow-x-auto flex items-center gap-2 pb-1 pointer-events-auto">
+        <!-- Layer Utama TMAT / PFVI -->
+        <button onclick="switchLayer('tmat')" id="btn-tmat" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+            <span>💧 TMAT (Muka Air)</span>
+        </button>
+        <button onclick="switchLayer('pfvi')" id="btn-pfvi" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+            <span>🔥 PFVI (0–300)</span>
+        </button>
+
+        <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+
+        <!-- Mode Kontur Halus vs Kotak Grid -->
+        <button onclick="toggleContourMode()" id="btn-contour-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+            <span>〰️ Mode Kontur</span>
+        </button>
+
+        <!-- Layer Jalan & Akses Evakuasi -->
+        <button onclick="toggleRoadsOverlay()" id="btn-roads-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+            <span>🛣️ Jaringan Jalan PU</span>
+        </button>
+
+        <!-- Batas Resmi Kabupaten Pulang Pisau -->
+        <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+            <span>🗺️ Batas Pulang Pisau</span>
+        </button>
+
+        <!-- Prioritas Tolong Cepat Filter -->
+        <button onclick="toggleRescuePriority()" id="btn-priority-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-rose-700 bg-rose-50 border-rose-200">
+            <span>🎯 Prioritas Tolong Cepat</span>
+        </button>
+
+        <!-- Date Picker Pill -->
+        <div class="gmap-pill px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-slate-700">
+            <span class="text-slate-400">📅</span>
+            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01" max="2019-12-31"
+                onchange="loadSpatialData()" class="bg-transparent text-xs text-slate-800 font-semibold focus:outline-none cursor-pointer">
+        </div>
+    </div>
+
+    <!-- 4. BOTTOM-LEFT GOOGLE MAPS LAYER SWITCHER THUMBNAIL (Image 1 Style) -->
+    <div class="fixed bottom-6 left-3 z-30 pointer-events-auto">
+        <div class="gmap-card p-1.5 flex items-center gap-1.5">
+            <button onclick="switchBasemap('dark')" id="btn-bm-dark" title="Peta Gelap Esri"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1">
+                <span>🌙 Peta Gelap (Esri)</span>
+            </button>
+            <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Citra Satelit Resolusi Tinggi"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
+                <span>🛰️ Satelit (Esri)</span>
+            </button>
+            <button onclick="switchBasemap('voyager')" id="btn-bm-voyager" title="Peta Jalan Bersih"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
+                <span>🗺️ Peta Jalan</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 5. PANEL KIRI: SIMULASI HIDROLOGI 1 GRID (DRAWER) -->
+    <aside id="leftDrawer" class="hidden fixed top-16 right-3 bottom-16 w-80 md:w-96 z-30 gmap-card p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-blue-600">Simulasi Hidrologi 1 Grid</h2>
+                <p class="text-[10px] text-slate-500">Hooijer & Vernimmen (2026) • ET₀ Hargreaves–Samani</p>
+            </div>
+            <button onclick="toggleDrawer('leftDrawer')" class="text-slate-400 hover:text-slate-600 p-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Parameter Simulasi -->
+        <div class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-700">Parameter Interaktif</span>
+                <button onclick="resetSimParams()" class="text-[10px] text-blue-600 hover:underline font-semibold">Reset Baseline</button>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-600">Specific Yield (S<sub>y</sub>)</span>
+                    <span id="valSy" class="font-mono text-blue-600 font-bold">0.309</span>
+                </div>
+                <input type="range" id="paramSy" min="0.15" max="0.55" step="0.005" value="0.309" oninput="runGridSimulation()"
+                    class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+                <div class="flex justify-between text-[9px] text-slate-400">
+                    <span>0.15</span><span>DF: 0.309 | UF: 0.362 | DB: 0.483</span><span>0.55</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-600">TMAT Awal (WTD<sub>t-1</sub>)</span>
+                    <span id="valInitWtd" class="font-mono text-blue-600 font-bold">-0.30 m</span>
+                </div>
+                <input type="range" id="paramInitWtd" min="-1.00" max="0.05" step="0.02" value="-0.30" oninput="runGridSimulation()"
+                    class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+            </div>
+
+            <div>
+                <div class="flex justify-between text-[11px] mb-0.5">
+                    <span class="text-slate-600">Faktor Aliran / Drainase (WF)</span>
+                    <span id="valWfMult" class="font-mono text-blue-600 font-bold">1.00×</span>
+                </div>
+                <input type="range" id="paramWfMult" min="0.30" max="1.70" step="0.05" value="1.00" oninput="runGridSimulation()"
+                    class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
+                <div class="flex justify-between text-[9px] text-slate-400">
+                    <span>0.3× (Sekat Kanal)</span><span>1.0× (Baseline)</span><span>1.7× (Terdrainase)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grafik Chart.js -->
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex-1 min-h-[190px] flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold text-slate-700">Grafik TMAT: Baseline vs Simulasi</span>
+                <span class="text-[9px] text-rose-600 font-semibold">Ambang Kritis: -0.40m</span>
+            </div>
+            <div class="relative flex-1 w-full">
+                <canvas id="tmatChart"></canvas>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 6. PANEL KANAN: WAQF FINANCING SIMULATOR -->
+    <aside id="rightDrawer" class="hidden fixed top-16 right-3 bottom-16 w-80 md:w-96 z-30 gmap-card p-4 overflow-y-auto flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-600">Waqf Financing Simulator</h2>
+                <p class="text-[10px] text-slate-500">Rencana Anggaran Biaya & Funding Gap Intervensi</p>
+            </div>
+            <button onclick="toggleDrawer('rightDrawer')" class="text-slate-400 hover:text-slate-600 p-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+            <label class="block text-[11px] font-bold text-slate-700">1. Opsi Intervensi Lokasi</label>
+            <select id="interventionSelect" onchange="calculateWaqfFinancing()"
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-500">
+                <option value="patroli">Patroli Preventif Terpadu (Prioritas Model C) — Rp 12.000.000</option>
+                <option value="inspeksi">Pemeriksaan Lapangan & Piezometer — Rp 8.500.000</option>
+                <option value="edukasi">Edukasi & Pembinaan MPA Masyarakat — Rp 15.000.000</option>
+                <option value="sekat_kanal">Rehabilitasi / Konstruksi Sekat Kanal — Rp 35.000.000</option>
+            </select>
+            <p id="interventionDesc" class="text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api.
+            </p>
+        </div>
+
+        <div class="space-y-2 text-xs border-t border-slate-100 pt-2">
+            <span class="block text-[11px] font-bold text-slate-700">2. Asumsi Skema Wakaf Uang</span>
+            <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">Pokok Wakaf Dikelola (Rp)</label>
+                <input type="number" id="waqfPrincipal" value="100000000" step="10000000" oninput="calculateWaqfFinancing()"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-emerald-500">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="text-[10px] text-slate-500 block mb-0.5">Imbal Hasil Bersih (%/thn)</label>
+                    <input type="number" id="waqfReturnRate" value="5.0" step="0.5" min="0" max="20" oninput="calculateWaqfFinancing()"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="text-[10px] text-slate-500 block mb-0.5">Alokasi Program (%)</label>
+                    <input type="number" id="waqfProgramShare" value="60" step="5" min="0" max="100" oninput="calculateWaqfFinancing()"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+            <div>
+                <label class="text-[10px] text-slate-500 block mb-0.5">Pendanaan Pelengkap / CSR (Rp)</label>
+                <input type="number" id="externalGrant" value="0" step="1000000" oninput="calculateWaqfFinancing()"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
+            </div>
+        </div>
+
+        <div class="mt-auto bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Kelayakan Pembiayaan Tahunan</div>
+            <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-lg border border-slate-100 text-xs">
+                <span class="text-slate-600">Estimasi Kebutuhan (RAB)</span>
+                <span id="outEstimatedCost" class="font-mono font-bold text-slate-800">Rp 12.000.000</span>
+            </div>
+            <div class="flex justify-between items-center bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-100 text-xs">
+                <span class="text-emerald-800">Bagi Hasil Wakaf Bersih</span>
+                <span id="outAvailableWaqf" class="font-mono font-bold text-emerald-700">Rp 3.000.000</span>
+            </div>
+            <div class="flex justify-between items-center bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-100 text-xs">
+                <span class="text-rose-800 font-medium">Funding Gap</span>
+                <span id="outFundingGap" class="font-mono font-bold text-rose-600 text-sm">Rp 9.000.000</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 7. BOTTOM BAR: LEGENDA & STATUS AKSES CEPAT -->
+    <footer class="fixed bottom-3 right-3 z-20 gmap-card px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
+        <div id="legendContainer" class="flex flex-wrap items-center gap-2.5 text-[11px]"></div>
+    </footer>
+
+    <script>
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+
+        // 1. BASEMAPS DEFINITION (Esri Peta Gelap, Esri Satelit, Peta Jalan)
+        const map = L.map('map', { zoomControl: false }).setView([-2.85, 113.88], 9);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // Basemap 1: Esri Dark Gray Base (Default)
+        const darkBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxNativeZoom: 16,
+            maxZoom: 19
+        });
+
+        // Basemap 2: Esri World Imagery (Citra Satelit Resolusi Tinggi)
+        const satelliteBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+            maxNativeZoom: 19,
+            maxZoom: 19
+        });
+
+        // Basemap 3: CartoDB Voyager (Peta Jalan Bersih)
+        const voyagerBasemap = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
+            maxZoom: 19
+        });
+
+        // Overlay Jaringan Jalan Global Esri
+        const roadsOverlayLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Roads &copy; Esri',
+            maxZoom: 19,
+            opacity: 0.85
+        });
+
+        let currentBasemap = 'dark';
+        darkBasemap.addTo(map);
+        roadsOverlayLayer.addTo(map);
+
+        function switchBasemap(mode) {
+            if (mode === currentBasemap) return;
+            map.removeLayer(voyagerBasemap);
+            map.removeLayer(satelliteBasemap);
+            map.removeLayer(darkBasemap);
+
+            currentBasemap = mode;
+            ['btn-bm-voyager', 'btn-bm-satellite', 'btn-bm-dark'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1';
+            });
+
+            if (mode === 'satellite') {
+                satelliteBasemap.addTo(map);
+                document.getElementById('btn-bm-satellite').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
+            } else if (mode === 'dark') {
+                darkBasemap.addTo(map);
+                document.getElementById('btn-bm-dark').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
+            } else {
+                voyagerBasemap.addTo(map);
+                document.getElementById('btn-bm-voyager').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
+            }
+
+            // Pertahankan overlay jalan di atas basemap
+            if (showRoadsOverlay && !map.hasLayer(roadsOverlayLayer)) roadsOverlayLayer.addTo(map);
+            renderSpatialVisuals();
+        }
+
+        // STATE APLIKASI
+        let activeBaseLayer = 'tmat'; // 'tmat' atau 'pfvi'
+        let contourMode = false;
+        let showRoadsOverlay = true;
+        let showBoundary = true;
+        let filterRescuePriority = false;
+        let selectedGridId = '113.55_-2.80';
+
+        let geojsonData = null;
+        let geojsonLayer = null;
+        let heatLayer = null;
+        let boundaryLayer = null;
+        let roadsVectorLayer = null;
+        let rescueLineLayer = null;
+
+        let currentTmatMap = {};
+        let currentPfviMap = {};
+        let tmatChartInstance = null;
+        let simDebounceTimer = null;
+
+        // DATA ARTERI JALAN PULANG PISAU UNTUK ANALISIS JARAK (Image 2 PU)
+        const PULANG_PISAU_ROADS = [
+            {
+                name: "Jl. Trans Kalimantan (Palangka Raya - Pulang Pisau - Kapuas)",
+                type: "Jalan Nasional",
+                coords: [
+                    [-2.235, 113.840], [-2.285, 113.885], [-2.330, 113.930],
+                    [-2.395, 114.010], [-2.440, 114.105], [-2.482, 114.148],
+                    [-2.550, 114.185], [-2.620, 114.215], [-2.685, 114.225],
+                    [-2.745, 114.250], [-2.760, 114.262], [-2.730, 114.310],
+                    [-2.710, 114.350], [-2.705, 114.390]
+                ]
+            },
+            {
+                name: "Jl. Poros Selatan (Pulang Pisau - Maliku - Pandih Batu - Bahaur)",
+                type: "Jalan Provinsi",
+                coords: [
+                    [-2.760, 114.262], [-2.810, 114.255], [-2.875, 114.252],
+                    [-2.930, 114.248], [-2.990, 114.240], [-3.050, 114.232],
+                    [-3.110, 114.225], [-3.180, 114.220], [-3.230, 114.215],
+                    [-3.290, 114.195], [-3.330, 114.175], [-3.365, 114.160]
+                ]
+            },
+            {
+                name: "Jl. Poros Eks-PLG (Maliku - Sebangau Kuala)",
+                type: "Jalan Poros Kanal",
+                coords: [
+                    [-2.990, 114.240], [-2.990, 114.150], [-2.990, 114.050],
+                    [-2.990, 113.950], [-3.020, 113.880], [-3.070, 113.820]
+                ]
+            }
+        ];
+
+        // Skala Warna TMAT & PFVI
+        function getTmatColor(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'rgba(148, 163, 184, 0.25)';
+            if (val <= -0.60) return '#7f1d1d';
+            if (val <= -0.40) return '#ef4444';
+            if (val <= -0.20) return '#f59e0b';
+            return '#0ea5e9';
+        }
+
+        function getPfviColor(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'rgba(148, 163, 184, 0.25)';
+            if (val <= 75) return '#22c55e';
+            if (val <= 150) return '#eab308';
+            if (val <= 225) return '#f97316';
+            return '#dc2626';
+        }
+
+        function getPfviLabel(val) {
+            if (val === null || val === undefined) return 'No Data';
+            if (val <= 75) return 'Rendah';
+            if (val <= 150) return 'Sedang';
+            if (val <= 225) return 'Tinggi';
+            return 'Ekstrem';
+        }
+
+        // Perhitungan Jarak Terdekat ke Koridor Jalan (Haversine Formula)
+        function calculateMinDistanceToRoad(lat, lng) {
+            let minDistanceKm = 999;
+            let nearestPoint = null;
+            let nearestRoadName = "";
+
+            PULANG_PISAU_ROADS.forEach(road => {
+                road.coords.forEach(pt => {
+                    const d = haversineDistance(lat, lng, pt[0], pt[1]);
+                    if (d < minDistanceKm) {
+                        minDistanceKm = d;
+                        nearestPoint = pt;
+                        nearestRoadName = road.name;
+                    }
+                });
+            });
+
+            return { distanceKm: Math.round(minDistanceKm * 10) / 10, nearestPoint, roadName: nearestRoadName };
+        }
+
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        async function initApp() {
+            updateLegendAndMetadata();
+            calculateWaqfFinancing();
+
+            // Load GeoJSON Grid
+            try {
+                const res = await fetch(`${API_BASE}/api/geojson`);
+                if (!res.ok) throw new Error('API Offline');
+                geojsonData = await res.json();
+            } catch (err) {
+                geojsonData = buildFallbackGeoJSON();
+            }
+
+            // Load Batas Resmi Kabupaten Pulang Pisau & Jaringan Jalan
+            await Promise.all([
+                loadBoundary(),
+                loadRoadsVector()
+            ]);
+
+            await loadSpatialData();
+        }
+
+        // Load Batas Kabupaten Pulang Pisau (Sesuai Peta PU)
+        async function loadBoundary() {
+            try {
+                const res = await fetch(`${API_BASE}/api/boundary`);
+                if (res.ok) {
+                    const bData = await res.json();
+                    if (boundaryLayer) map.removeLayer(boundaryLayer);
+                    boundaryLayer = L.geoJSON(bData, {
+                        style: {
+                            color: '#d97706',
+                            dashArray: '6, 6',
+                            weight: 2.2,
+                            fillColor: '#fef3c7',
+                            fillOpacity: 0.04
+                        }
+                    }).addTo(map);
+                }
+            } catch (e) {
+                console.log("Boundary layer loaded locally.");
+            }
+        }
+
+        // Load Jaringan Jalan Vektor Pulang Pisau (Image 2 PU)
+        async function loadRoadsVector() {
+            try {
+                const res = await fetch(`${API_BASE}/api/roads`);
+                if (res.ok) {
+                    const rData = await res.json();
+                    if (roadsVectorLayer) map.removeLayer(roadsVectorLayer);
+                    roadsVectorLayer = L.geoJSON(rData, {
+                        style: (f) => ({
+                            color: f.properties.color || '#f97316',
+                            weight: f.properties.weight || 3.5,
+                            opacity: 0.9
+                        }),
+                        onEachFeature: (f, l) => {
+                            l.bindTooltip(`
+                                <div class="text-xs font-sans">
+                                    <strong>${f.properties.name}</strong><br>
+                                    <span class="text-slate-500">Tipe: ${f.properties.tipe}</span><br>
+                                    <span class="text-blue-600">Akses: ${f.properties.akses_damkar}</span>
+                                </div>
+                            `);
+                        }
+                    }).addTo(map);
+                }
+            } catch (e) {}
+        }
+
+        function buildFallbackGeoJSON() {
+            const features = [];
+            const classes = ['UF', 'DF', 'DB'];
+            let idx = 0;
+            for (let lat = -2.45; lat >= -3.25; lat -= 0.05) {
+                for (let lon = 113.55; lon <= 114.15; lon += 0.05) {
+                    if ((lon + lat) > 110.55 && (lon + lat) < 111.45) {
+                        idx++;
+                        const gid = `${lon.toFixed(2)}_${lat.toFixed(2)}`;
+                        features.push({
+                            type: 'Feature',
+                            properties: { grid_id: gid, kelas_gambut: idx % 22 === 0 ? null : classes[idx % 3], latitude: lat, longitude: lon },
+                            geometry: {
+                                type: 'Polygon',
+                                coordinates: [[[lon - 0.025, lat - 0.025], [lon + 0.025, lat - 0.025], [lon + 0.025, lat + 0.025], [lon - 0.025, lat + 0.025], [lon - 0.025, lat - 0.025]]]
+                            }
+                        });
+                    }
+                }
+            }
+            return { type: 'FeatureCollection', features };
+        }
+
+        async function loadSpatialData() {
+            const date = document.getElementById('datePicker').value;
+            document.getElementById('lblDate').textContent = date;
+
+            try {
+                const [tmatRes, pfviRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/tmat?date=${date}`),
+                    fetch(`${API_BASE}/api/pfvi?date=${date}`)
+                ]);
+
+                const tmatJson = await tmatRes.json();
+                const pfviJson = await pfviRes.json();
+
+                currentTmatMap = {};
+                (tmatJson.data || []).forEach(row => { currentTmatMap[row.grid_id] = row; });
+
+                currentPfviMap = {};
+                (pfviJson.data || []).forEach(row => { currentPfviMap[row.grid_id] = row.pfvi; });
+
+                document.getElementById('overviewGridCount').textContent = `${tmatJson.data?.length || 296} Grid Pantau`;
+                document.getElementById('overviewHighRisk').textContent = `${tmatJson.summary?.vulnerable_grids || 4} Rawan Kritis`;
+            } catch (e) {
+                currentTmatMap = { '113.55_-2.80': { grid_id: '113.55_-2.80', tmat: -0.32, ch: 0, eto: 4.12, kelas_gambut: 'DF' } };
+                currentPfviMap = { '113.55_-2.80': 61.01 };
+            }
+
+            renderSpatialVisuals();
+            updateSelectedGridPanel();
+            runGridSimulation();
+        }
+
+        function renderSpatialVisuals() {
+            if (contourMode) {
+                if (geojsonLayer) map.removeLayer(geojsonLayer);
+                renderContourHeatmap();
+            } else {
+                if (heatLayer) map.removeLayer(heatLayer);
+                renderGridPolygonLayer();
+            }
+        }
+
+        // RENDER KOTAK GRID (POLYGON)
+        function renderGridPolygonLayer() {
+            if (geojsonLayer) map.removeLayer(geojsonLayer);
+
+            geojsonLayer = L.geoJSON(geojsonData, {
+                filter: (feature) => {
+                    if (!filterRescuePriority) return true;
+                    const gid = feature.properties.grid_id;
+                    const tRow = currentTmatMap[gid];
+                    const pVal = currentPfviMap[gid];
+                    const isHighRisk = (tRow && tRow.tmat <= -0.40) || (pVal && pVal > 150);
+                    return isHighRisk;
+                },
+                style: (feature) => {
+                    const gid = feature.properties.grid_id;
+                    const isSelected = gid === selectedGridId;
+                    let fill = 'rgba(148, 163, 184, 0.25)';
+
+                    if (activeBaseLayer === 'tmat') {
+                        const row = currentTmatMap[gid];
+                        fill = getTmatColor(row ? row.tmat : null);
+                    } else {
+                        const val = currentPfviMap[gid];
+                        fill = getPfviColor(val);
+                    }
+
+                    const fillOpacity = currentBasemap === 'satellite' ? 0.55 : 0.72;
+
+                    return {
+                        color: isSelected ? '#1a73e8' : 'rgba(255, 255, 255, 0.45)',
+                        weight: isSelected ? 3 : 0.8,
+                        fillColor: fill,
+                        fillOpacity: fillOpacity
+                    };
+                },
+                onEachFeature: (feature, layer) => {
+                    const gid = feature.properties.grid_id;
+                    const tRow = currentTmatMap[gid];
+                    const pVal = currentPfviMap[gid];
+                    const center = layer.getBounds().getCenter();
+                    const access = calculateMinDistanceToRoad(center.lat, center.lng);
+
+                    layer.bindTooltip(`
+                        <div class="text-xs font-sans">
+                            <strong class="text-blue-600">Grid: ${gid}</strong> (${tRow?.kelas_gambut || 'DF'})<br>
+                            TMAT: <strong>${tRow ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
+                            PFVI: <strong>${pVal !== undefined ? pVal.toFixed(1) + ' (' + getPfviLabel(pVal) + ')' : 'N/A'}</strong><br>
+                            <span class="text-slate-500">Akses Jalan Terdekat: <strong>${access.distanceKm} km</strong></span>
+                        </div>
+                    `, { sticky: true });
+
+                    layer.on('click', () => {
+                        selectedGridId = gid;
+                        drawRescueRoadConnection(center.lat, center.lng, access);
+                        renderSpatialVisuals();
+                        updateSelectedGridPanel();
+                        runGridSimulation();
+                    });
+                }
+            }).addTo(map);
+        }
+
+        // RENDER KONTUR GRADASI HALUS (CONTINUOUS SURFACE / ISOLINE HEATMAP)
+        function renderContourHeatmap() {
+            if (heatLayer) map.removeLayer(heatLayer);
+
+            const points = [];
+            geojsonData.features.forEach(f => {
+                const gid = f.properties.grid_id;
+                const coords = f.geometry.coordinates[0];
+                let latSum = 0, lonSum = 0;
+                coords.forEach(pt => { lonSum += pt[0]; latSum += pt[1]; });
+                const lat = latSum / coords.length;
+                const lon = lonSum / coords.length;
+
+                let intensity = 0.2;
+                if (activeBaseLayer === 'tmat') {
+                    const tmat = currentTmatMap[gid]?.tmat ?? -0.35;
+                    if (tmat <= -0.55) intensity = 1.0;
+                    else if (tmat <= -0.40) intensity = 0.8;
+                    else if (tmat <= -0.25) intensity = 0.5;
+                    else intensity = 0.15;
+                } else {
+                    const pfvi = currentPfviMap[gid] ?? 50;
+                    intensity = Math.min(1.0, Math.max(0.1, pfvi / 250.0));
+                }
+
+                points.push([lat, lon, intensity]);
+            });
+
+            const gradTmat = { 0.15: '#38bdf8', 0.45: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' };
+            const gradPfvi = { 0.15: '#22c55e', 0.45: '#eab308', 0.75: '#f97316', 1.0: '#dc2626' };
+
+            heatLayer = L.heatLayer(points, {
+                radius: 32,
+                blur: 24,
+                maxZoom: 14,
+                max: 1.0,
+                gradient: activeBaseLayer === 'tmat' ? gradTmat : gradPfvi
+            }).addTo(map);
+        }
+
+        // Garis Rute Akses Jalan Darat
+        function drawRescueRoadConnection(gridLat, gridLng, access) {
+            if (rescueLineLayer) map.removeLayer(rescueLineLayer);
+            if (!access || !access.nearestPoint) return;
+
+            rescueLineLayer = L.polyline([[gridLat, gridLng], access.nearestPoint], {
+                color: '#ef4444',
+                weight: 2.5,
+                dashArray: '5, 5'
+            }).addTo(map);
+
+            rescueLineLayer.bindTooltip(`Rute Akses: ${access.distanceKm} km ke ${access.roadName}`, { permanent: true, direction: 'center' });
+        }
+
+        function updateSelectedGridPanel() {
+            const tRow = currentTmatMap[selectedGridId];
+            const pVal = currentPfviMap[selectedGridId];
+
+            document.getElementById('selectedGridId').textContent = selectedGridId;
+            document.getElementById('gridClassBadge').textContent = `Kelas: ${tRow?.kelas_gambut || 'DF'}`;
+            document.getElementById('selectedGridTmat').textContent = tRow ? `${tRow.tmat.toFixed(2)} m` : '-0.32 m';
+            document.getElementById('selectedGridPfvi').textContent = pVal !== undefined ? `${pVal.toFixed(1)} (${getPfviLabel(pVal)})` : '-';
+            document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/hr` : '0.0 mm/hr';
+            document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/hr` : '-';
+
+            // Hitung Aksesibilitas
+            const parts = selectedGridId.split('_');
+            const gLon = parseFloat(parts[0]);
+            const gLat = parseFloat(parts[1]);
+            const access = calculateMinDistanceToRoad(gLat, gLon);
+
+            document.getElementById('badgeRoadDist').textContent = `~${access.distanceKm} km`;
+            const catEl = document.getElementById('txtPriorityCategory');
+            const advEl = document.getElementById('txtPriorityAdvice');
+
+            if (access.distanceKm <= 5.0) {
+                catEl.textContent = "🚨 Prioritas 1: Respon Cepat Darat (< 5 km)";
+                catEl.className = "font-bold text-rose-700";
+                advEl.textContent = `Sangat dekat dari jalan raya (${access.roadName}). Armada truk tangki pemadam & regu MPA darat dapat tiba dalam < 30 menit.`;
+            } else if (access.distanceKm <= 12.0) {
+                catEl.textContent = "⚠️ Prioritas 2: Respon Jalur Kanal & Pompa Apung (5–12 km)";
+                catEl.className = "font-bold text-amber-700";
+                advEl.textContent = `Akses darat terbatas. Memerlukan perahu kelotok menyusuri kanal eks-PLG membawa mesin pompa jinjing & selang pemancar.`;
+            } else {
+                catEl.textContent = "🚁 Prioritas 3: Pedalaman Kubah Gambut (> 12 km)";
+                catEl.className = "font-bold text-blue-700";
+                advEl.textContent = `Sangat terisolasi dari koridor jalan. Butuh patroli helikopter water bombing dan penutupan pintu sekat kanal preventif.`;
+            }
+        }
+
+        function searchGrid(query) {
+            query = query.trim().toLowerCase();
+            if (!query) return;
+
+            // Search by coordinates e.g. 113.85_-2.70
+            const found = geojsonData.features.find(f => f.properties.grid_id.toLowerCase().includes(query));
+            if (found) {
+                selectedGridId = found.properties.grid_id;
+                const coords = found.geometry.coordinates[0];
+                map.flyTo([coords[0][1], coords[0][0]], 11);
+                renderSpatialVisuals();
+                updateSelectedGridPanel();
+                runGridSimulation();
+                return;
+            }
+
+            // Keyword Locations
+            const locs = {
+                'pulang pisau': [-2.75, 114.26],
+                'maliku': [-2.95, 114.25],
+                'pandih batu': [-3.15, 114.22],
+                'bahaur': [-3.32, 114.18],
+                'kahayan hilir': [-2.74, 114.24],
+                'sebangau': [-3.05, 113.85]
+            };
+
+            for (const [k, latlng] of Object.entries(locs)) {
+                if (query.includes(k)) {
+                    map.flyTo(latlng, 11);
+                    return;
+                }
+            }
+            alert(`Grid / Lokasi "${query}" tidak ditemukan.`);
+        }
+
+        // TOGGLE FUNCTIONS
+        function switchLayer(layer) {
+            activeBaseLayer = layer;
+            document.getElementById('btn-tmat').className = layer === 'tmat' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            document.getElementById('btn-pfvi').className = layer === 'pfvi' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            updateLegendAndMetadata();
+            renderSpatialVisuals();
+        }
+
+        function toggleContourMode() {
+            contourMode = !contourMode;
+            document.getElementById('btn-contour-toggle').className = contourMode ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            renderSpatialVisuals();
+        }
+
+        function toggleRoadsOverlay() {
+            showRoadsOverlay = !showRoadsOverlay;
+            if (showRoadsOverlay) {
+                map.addLayer(roadsOverlayLayer);
+                if (roadsVectorLayer) map.addLayer(roadsVectorLayer);
+                document.getElementById('btn-roads-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
+            } else {
+                map.removeLayer(roadsOverlayLayer);
+                if (roadsVectorLayer) map.removeLayer(roadsVectorLayer);
+                document.getElementById('btn-roads-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            }
+        }
+
+        function toggleBoundary() {
+            showBoundary = !showBoundary;
+            if (showBoundary) {
+                if (boundaryLayer) map.addLayer(boundaryLayer);
+                document.getElementById('btn-boundary-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
+            } else {
+                if (boundaryLayer) map.removeLayer(boundaryLayer);
+                document.getElementById('btn-boundary-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            }
+        }
+
+        function toggleRescuePriority() {
+            filterRescuePriority = !filterRescuePriority;
+            document.getElementById('btn-priority-toggle').className = filterRescuePriority 
+                ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white' 
+                : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-rose-50 border-rose-200';
+            renderSpatialVisuals();
+        }
+
+        function toggleInfoCard() {
+            const card = document.getElementById('infoCard');
+            const icon = document.getElementById('chevronIcon');
+            card.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        }
+
+        function toggleDrawer(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function resetSimParams() {
+            const tRow = currentTmatMap[selectedGridId];
+            const pClass = tRow?.kelas_gambut || 'DF';
+            document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
+            document.getElementById('paramInitWtd').value = tRow ? tRow.tmat.toFixed(2) : -0.32;
+            document.getElementById('paramWfMult').value = 1.00;
+            runGridSimulation();
+        }
+
+        function runGridSimulation() {
+            const sy = parseFloat(document.getElementById('paramSy').value);
+            const initWtd = parseFloat(document.getElementById('paramInitWtd').value);
+            const wfMult = parseFloat(document.getElementById('paramWfMult').value);
+
+            document.getElementById('valSy').textContent = sy.toFixed(3);
+            document.getElementById('valInitWtd').textContent = `${initWtd.toFixed(2)} m`;
+            document.getElementById('valWfMult').textContent = `${wfMult.toFixed(2)}×`;
+
+            clearTimeout(simDebounceTimer);
+            simDebounceTimer = setTimeout(async () => {
+                const dateStr = document.getElementById('datePicker').value;
+                const yyyyMm = dateStr.slice(0, 7);
+                const startDate = `${yyyyMm}-01`;
+                const endDate = `${yyyyMm}-28`;
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/simulate-grid`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            grid_id: selectedGridId,
+                            start_date: startDate,
+                            end_date: endDate,
+                            specific_yield: sy,
+                            initial_tmat: initWtd,
+                            wf_multiplier: wfMult
+                        })
+                    });
+                    const json = await res.json();
+                    if (json.series && json.series.length > 0) {
+                        renderChart(
+                            json.series.map(s => s.tanggal.slice(8)),
+                            json.series.map(s => s.baseline_tmat),
+                            json.series.map(s => s.simulated_tmat)
+                        );
+                        return;
+                    }
+                } catch (e) {}
+
+                // Fallback chart
+                const labels = [], baseArr = [], simArr = [];
+                let b = -0.32, s = initWtd;
+                for (let i = 1; i <= 28; i++) {
+                    labels.push(`${i}`);
+                    const P = i % 4 === 0 ? 8 : 0;
+                    b += (1 / 0.309) * ((P - 5.5) / 1000);
+                    s += (1 / sy) * ((P - (3.85 + 1.65 * wfMult)) / 1000);
+                    baseArr.push(parseFloat(b.toFixed(3)));
+                    simArr.push(parseFloat(s.toFixed(3)));
+                }
+                renderChart(labels, baseArr, simArr);
+            }, 120);
+        }
+
+        function renderChart(labels, baselineData, simData) {
+            const ctx = document.getElementById('tmatChart').getContext('2d');
+            if (tmatChartInstance) tmatChartInstance.destroy();
+
+            tmatChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Simulasi (Skenario)',
+                            data: simData,
+                            borderColor: '#1a73e8',
+                            backgroundColor: 'rgba(26, 115, 232, 0.12)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true,
+                            pointRadius: 1.5
+                        },
+                        {
+                            label: 'Baseline Historis',
+                            data: baselineData,
+                            borderColor: '#94a3b8',
+                            borderDash: [4, 4],
+                            borderWidth: 1.5,
+                            tension: 0.3,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Kritis (-0.40m)',
+                            data: labels.map(() => -0.40),
+                            borderColor: 'rgba(239, 68, 68, 0.7)',
+                            borderWidth: 1,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#475569', font: { size: 9 }, boxWidth: 10 } } },
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: 'rgba(226, 232, 240, 0.8)' } },
+                        y: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: 'rgba(226, 232, 240, 0.8)' } }
+                    }
+                }
+            });
+        }
+
+        function updateLegendAndMetadata() {
+            const leg = document.getElementById('legendContainer');
+            if (activeBaseLayer === 'tmat') {
+                leg.innerHTML = `
+                    <span class="font-bold text-slate-700">TMAT:</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0ea5e9"></i> Basah (>-0.2m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></i> Waspada (-0.2 s.d -0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ef4444"></i> Kritis (<-0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#7f1d1d"></i> Sangat Kering (<-0.6m)</span>
+                `;
+            } else {
+                leg.innerHTML = `
+                    <span class="font-bold text-slate-700">PFVI:</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#22c55e"></i> Rendah (0–75)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#eab308"></i> Sedang (>75–150)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f97316"></i> Tinggi (>150–225)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#dc2626"></i> Ekstrem (>225–300)</span>
+                `;
+            }
+        }
+
+        // WAQF SIMULATOR
+        const INTERVENTION_CATALOG = {
+            patroli: { cost: 12000000, desc: "Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api." },
+            inspeksi: { cost: 8500000, desc: "Verifikasi lapangan kondisi TMAT/PFVI dan kalibrasi alat ukur muka air tanah." },
+            edukasi: { cost: 15000000, desc: "Pendampingan tata kelola lahan gambut tanpa bakar bagi masyarakat sekitar grid." },
+            sekat_kanal: { cost: 35000000, desc: "Konstruksi penahan aliran keluar (WF) pada kanal gambut terdrainase (DF/DB)." }
+        };
+
+        function calculateWaqfFinancing() {
+            const key = document.getElementById('interventionSelect').value;
+            const principal = parseFloat(document.getElementById('waqfPrincipal').value) || 0;
+            const rate = (parseFloat(document.getElementById('waqfReturnRate').value) || 0) / 100;
+            const share = (parseFloat(document.getElementById('waqfProgramShare').value) || 0) / 100;
+            const grant = parseFloat(document.getElementById('externalGrant').value) || 0;
+
+            const item = INTERVENTION_CATALOG[key];
+            const availableWaqf = principal * rate * share;
+            const gap = Math.max(0, item.cost - (availableWaqf + grant));
+
+            const fmt = (v) => `Rp ${Math.round(v).toLocaleString('id-ID')}`;
+            document.getElementById('interventionDesc').textContent = item.desc;
+            document.getElementById('outEstimatedCost').textContent = fmt(item.cost);
+            document.getElementById('outAvailableWaqf').textContent = fmt(availableWaqf);
+
+            const gapEl = document.getElementById('outFundingGap');
+            gapEl.textContent = gap === 0 ? "Rp 0 (Terpenuhi)" : fmt(gap);
+            gapEl.className = gap === 0 ? "font-mono font-bold text-emerald-600 text-sm" : "font-mono font-bold text-rose-600 text-sm";
+        }
+
+        initApp();
+    </script>
+</body>
+
+</html>

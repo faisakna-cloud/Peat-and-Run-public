@@ -1,0 +1,301 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "road_nasional_1",
+        "name": "Jalan Nasional Trans Kalimantan (Poros Palangka Raya - Pulang Pisau - Kapuas)",
+        "tipe": "Jalan Nasional",
+        "lebar": "Aspal Hotmix (8-10m)",
+        "kecepatan_respons": "Cepat (60-80 km/jam)",
+        "akses_damkar": "Truk Tangki Damkar & Armada Berat",
+        "color": "#ef4444",
+        "weight": 5
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.84,
+            -2.235
+          ],
+          [
+            113.885,
+            -2.285
+          ],
+          [
+            113.93,
+            -2.33
+          ],
+          [
+            114.01,
+            -2.395
+          ],
+          [
+            114.105,
+            -2.44
+          ],
+          [
+            114.148,
+            -2.482
+          ],
+          [
+            114.185,
+            -2.55
+          ],
+          [
+            114.215,
+            -2.62
+          ],
+          [
+            114.225,
+            -2.685
+          ],
+          [
+            114.25,
+            -2.745
+          ],
+          [
+            114.262,
+            -2.76
+          ],
+          [
+            114.31,
+            -2.73
+          ],
+          [
+            114.35,
+            -2.71
+          ],
+          [
+            114.39,
+            -2.705
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "road_provinsi_1",
+        "name": "Jalan Provinsi Poros Selatan (Pulang Pisau - Maliku - Pandih Batu - Bahaur)",
+        "tipe": "Jalan Provinsi",
+        "lebar": "Aspal / Agregat (6-7m)",
+        "kecepatan_respons": "Sedang (40-60 km/jam)",
+        "akses_damkar": "Truk Sedang, Mobil Tangki & Regu MPA",
+        "color": "#f97316",
+        "weight": 4
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.262,
+            -2.76
+          ],
+          [
+            114.255,
+            -2.81
+          ],
+          [
+            114.252,
+            -2.875
+          ],
+          [
+            114.248,
+            -2.93
+          ],
+          [
+            114.24,
+            -2.99
+          ],
+          [
+            114.232,
+            -3.05
+          ],
+          [
+            114.225,
+            -3.11
+          ],
+          [
+            114.22,
+            -3.18
+          ],
+          [
+            114.215,
+            -3.23
+          ],
+          [
+            114.195,
+            -3.29
+          ],
+          [
+            114.175,
+            -3.33
+          ],
+          [
+            114.16,
+            -3.365
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "road_poros_sebangau",
+        "name": "Jalan Poros Eks-PLG (Maliku - Sebangau Kuala)",
+        "tipe": "Jalan Kolektor / Poros Kanal",
+        "lebar": "Perkerasan Agregat / Tanggul Tanah",
+        "kecepatan_respons": "Terbatas (25-40 km/jam)",
+        "akses_damkar": "Kendaraan 4x4, Mobil Pompa Portable & Motor Trail MPA",
+        "color": "#eab308",
+        "weight": 3.5
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.24,
+            -2.99
+          ],
+          [
+            114.15,
+            -2.99
+          ],
+          [
+            114.05,
+            -2.99
+          ],
+          [
+            113.95,
+            -2.99
+          ],
+          [
+            113.88,
+            -3.02
+          ],
+          [
+            113.82,
+            -3.07
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "road_provinsi_utara",
+        "name": "Jalan Lintas Kahayan Tengah (Banama Tingang - Bukit Rawi)",
+        "tipe": "Jalan Provinsi Utara",
+        "lebar": "Aspal (6m)",
+        "kecepatan_respons": "Sedang (50 km/jam)",
+        "akses_damkar": "Truk Tangki & Kendaraan Evakuasi",
+        "color": "#f97316",
+        "weight": 4
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.84,
+            -2.235
+          ],
+          [
+            113.85,
+            -2.15
+          ],
+          [
+            113.865,
+            -2.05
+          ],
+          [
+            113.88,
+            -1.95
+          ],
+          [
+            113.89,
+            -1.85
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kanal_spi_1",
+        "name": "Saluran Primer Induk (SPI) Eks-PLG Blok Sebangau - Kahayan",
+        "tipe": "Kanal Primer Utama",
+        "lebar": "Lebar 15-25m, Kedalaman 2-4m",
+        "kecepatan_respons": "Jalur Air (Kelotok / Perahu Cepat)",
+        "akses_damkar": "Pompa Apung, Perahu Tim Gabungan",
+        "color": "#06b6d4",
+        "weight": 2.5
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            113.92,
+            -2.6
+          ],
+          [
+            113.92,
+            -2.75
+          ],
+          [
+            113.92,
+            -2.9
+          ],
+          [
+            113.92,
+            -3.05
+          ],
+          [
+            113.92,
+            -3.2
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "kanal_blok_c",
+        "name": "Kanal Primer Blok C (Kanal Antar-Daerah Irigasi Gambut)",
+        "tipe": "Kanal Primer Pembasahan",
+        "lebar": "Lebar 12-20m",
+        "kecepatan_respons": "Jalur Air & Sekat Kanal",
+        "akses_damkar": "Sekat Kanal Pengendali & Mesin Pompa Air Gambut",
+        "color": "#06b6d4",
+        "weight": 2.5
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            114.08,
+            -2.62
+          ],
+          [
+            114.08,
+            -2.78
+          ],
+          [
+            114.08,
+            -2.95
+          ],
+          [
+            114.08,
+            -3.12
+          ],
+          [
+            114.08,
+            -3.25
+          ]
+        ]
+      }
+    }
+  ]
+}
