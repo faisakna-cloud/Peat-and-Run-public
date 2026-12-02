@@ -113,8 +113,6 @@ class GridSimulationRequest(BaseModel):
     start_date: Date
     end_date: Date
     specific_yield: float = Field(gt=0)
-    initial_tmat: float = Field(lt=1)
-    wf_multiplier: float = Field(gt=0)
 
 
 TMAT_LOCAL = DATA_DIR / 'TMAT_Harian_Pulang_Pisau_2001_2019.parquet'
@@ -238,7 +236,15 @@ def api_tmat_timeseries(grid_id: str, start_date: str, end_date: str):
 def api_simulate_grid(request: GridSimulationRequest):
     path = read_tmat(request.start_date.year)
     grid_classes = local_classes()
+    previous_date = request.start_date - timedelta(days=1)
+    initial_wtd = -0.5
     with duckdb.connect() as con:
+        previous = con.execute(
+            'SELECT wtd_m FROM read_parquet(?) WHERE grid_id = ? AND obs_date <= ? ORDER BY obs_date DESC LIMIT 1',
+            [path, request.grid_id, previous_date.isoformat()],
+        ).fetchone()
+        if previous and previous[0] is not None:
+            initial_wtd = number(previous[0])
         rows = con.execute(
             'SELECT CAST(obs_date AS DATE), rainfall_rnl_mm, et0_mm, wtd_m '
             'FROM read_parquet(?) WHERE grid_id = ? AND obs_date BETWEEN ? AND ? ORDER BY obs_date',
@@ -249,8 +255,8 @@ def api_simulate_grid(request: GridSimulationRequest):
 
     klass = grid_classes.get(str(request.grid_id)) or 'DF'
     params = PEAT_PARAMS.get(klass, PEAT_PARAMS['DF'])
-    wf_below = params['WF_below'] * request.wf_multiplier
-    wf_above = params['WF_above'] * request.wf_multiplier
+    wf_below = params['WF_below']
+    wf_above = params['WF_above']
 
     from model.tmat_model import simulate_daily
     import pandas as pd
@@ -263,7 +269,7 @@ def api_simulate_grid(request: GridSimulationRequest):
         'Sy': request.specific_yield,
         'WF_below': wf_below,
         'WF_above': wf_above,
-    }, wtd_awal=request.initial_tmat)
+    }, wtd_awal=initial_wtd)
 
     series = []
     for baseline_row, (_, simulated_row) in zip(rows, simulated.iterrows()):

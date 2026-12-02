@@ -11,8 +11,6 @@
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Leaflet Heatmap untuk Mode Kontur Halus -->
-    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -102,7 +100,7 @@
                 </div>
             </div>
 
-            <!-- Action Buttons (Directions, Fire Priority, Contour, Waqf) -->
+            <!-- Action Buttons (Directions, Fire Priority, Waqf) -->
             <div class="p-3 grid grid-cols-4 gap-1.5 border-b border-slate-100 text-center">
                 <button onclick="toggleRoadsOverlay()" id="btnActionRoad" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
                     <div class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center mb-1 transition">
@@ -122,14 +120,6 @@
                     <span class="text-[10px] font-medium text-slate-600">Tolong Cepat</span>
                 </button>
 
-                <button onclick="toggleContourMode()" id="btnActionContour" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
-                    <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center mb-1 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
-                        </svg>
-                    </div>
-                    <span class="text-[10px] font-medium text-slate-600">Kontur Halus</span>
-                </button>
 
                 <button onclick="toggleDrawer('rightDrawer')" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
                     <div class="w-9 h-9 rounded-full bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center mb-1 transition">
@@ -212,11 +202,6 @@
 
         <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
 
-        <!-- Mode Kontur Halus vs Kotak Grid -->
-        <button onclick="toggleContourMode()" id="btn-contour-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>〰️ Mode Kontur</span>
-        </button>
-
         <!-- Batas Resmi Kabupaten Pulang Pisau -->
         <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
             <span>🗺️ Batas Pulang Pisau</span>
@@ -280,26 +265,6 @@
                 </div>
             </div>
 
-            <div>
-                <div class="flex justify-between text-[11px] mb-0.5">
-                    <span class="text-slate-600">TMAT Awal (WTD<sub>t-1</sub>)</span>
-                    <span id="valInitWtd" class="font-mono text-blue-600 font-bold">-0.30 m</span>
-                </div>
-                <input type="range" id="paramInitWtd" min="-1.00" max="0.05" step="0.02" value="-0.30" oninput="runGridSimulation()"
-                    class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
-            </div>
-
-            <div>
-                <div class="flex justify-between text-[11px] mb-0.5">
-                    <span class="text-slate-600">Faktor Aliran / Drainase (WF)</span>
-                    <span id="valWfMult" class="font-mono text-blue-600 font-bold">1.00×</span>
-                </div>
-                <input type="range" id="paramWfMult" min="0.30" max="1.70" step="0.05" value="1.00" oninput="runGridSimulation()"
-                    class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
-                <div class="flex justify-between text-[9px] text-slate-400">
-                    <span>0.3× (Sekat Kanal)</span><span>1.0× (Baseline)</span><span>1.7× (Terdrainase)</span>
-                </div>
-            </div>
         </div>
 
         <!-- Grafik Chart.js -->
@@ -444,7 +409,6 @@
 
         // STATE APLIKASI
         let activeBaseLayer = 'tmat'; // 'tmat' atau 'pfvi'
-        let contourMode = false;
         let showRoadsOverlay = false;
         let showBoundary = true;
         let filterRescuePriority = false;
@@ -452,7 +416,6 @@
 
         let geojsonData = null;
         let geojsonLayer = null;
-        let heatLayer = null;
         let boundaryLayer = null;
         let roadsVectorLayer = null;
         let rescueLineLayer = null;
@@ -690,13 +653,7 @@
         }
 
         function renderSpatialVisuals() {
-            if (contourMode) {
-                if (geojsonLayer) map.removeLayer(geojsonLayer);
-                renderContourHeatmap();
-            } else {
-                if (heatLayer) map.removeLayer(heatLayer);
-                renderGridPolygonLayer();
-            }
+            renderGridPolygonLayer();
         }
 
         // RENDER KOTAK GRID (POLYGON)
@@ -758,46 +715,6 @@
                         runGridSimulation();
                     });
                 }
-            }).addTo(map);
-        }
-
-        // RENDER KONTUR GRADASI HALUS (CONTINUOUS SURFACE / ISOLINE HEATMAP)
-        function renderContourHeatmap() {
-            if (heatLayer) map.removeLayer(heatLayer);
-
-            const points = [];
-            geojsonData.features.forEach(f => {
-                const gid = f.properties.grid_id;
-                const coords = f.geometry.coordinates[0];
-                let latSum = 0, lonSum = 0;
-                coords.forEach(pt => { lonSum += pt[0]; latSum += pt[1]; });
-                const lat = latSum / coords.length;
-                const lon = lonSum / coords.length;
-
-                let intensity = 0.2;
-                if (activeBaseLayer === 'tmat') {
-                    const tmat = currentTmatMap[gid]?.tmat ?? -0.35;
-                    if (tmat <= -0.55) intensity = 1.0;
-                    else if (tmat <= -0.40) intensity = 0.8;
-                    else if (tmat <= -0.25) intensity = 0.5;
-                    else intensity = 0.15;
-                } else {
-                    const pfvi = currentPfviMap[gid] ?? 50;
-                    intensity = Math.min(1.0, Math.max(0.1, pfvi / 250.0));
-                }
-
-                points.push([lat, lon, intensity]);
-            });
-
-            const gradTmat = { 0.15: '#38bdf8', 0.45: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' };
-            const gradPfvi = { 0.15: '#22c55e', 0.45: '#eab308', 0.75: '#f97316', 1.0: '#dc2626' };
-
-            heatLayer = L.heatLayer(points, {
-                radius: 32,
-                blur: 24,
-                maxZoom: 14,
-                max: 1.0,
-                gradient: activeBaseLayer === 'tmat' ? gradTmat : gradPfvi
             }).addTo(map);
         }
 
@@ -906,11 +823,6 @@
             renderSpatialVisuals();
         }
 
-        function toggleContourMode() {
-            contourMode = !contourMode;
-            document.getElementById('btn-contour-toggle').className = contourMode ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
-            renderSpatialVisuals();
-        }
 
         function toggleRoadsOverlay() {
             showRoadsOverlay = !showRoadsOverlay;
@@ -959,8 +871,6 @@
             const tRow = currentTmatMap[selectedGridId];
             const pClass = tRow?.kelas_gambut || 'DF';
             document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
-            document.getElementById('paramInitWtd').value = tRow?.tmat !== null && tRow?.tmat !== undefined ? tRow.tmat.toFixed(2) : -0.32;
-            document.getElementById('paramWfMult').value = 1.00;
             runGridSimulation();
         }
 
@@ -996,12 +906,7 @@
 
         function runGridSimulation() {
             const sy = parseFloat(document.getElementById('paramSy').value);
-            const initWtd = parseFloat(document.getElementById('paramInitWtd').value);
-            const wfMult = parseFloat(document.getElementById('paramWfMult').value);
-
             document.getElementById('valSy').textContent = sy.toFixed(3);
-            document.getElementById('valInitWtd').textContent = `${initWtd.toFixed(2)} m`;
-            document.getElementById('valWfMult').textContent = `${wfMult.toFixed(2)}×`;
 
             clearTimeout(simDebounceTimer);
             simDebounceTimer = setTimeout(async () => {
@@ -1018,9 +923,7 @@
                             grid_id: selectedGridId,
                             start_date: startDate,
                             end_date: endDate,
-                            specific_yield: sy,
-                            initial_tmat: initWtd,
-                            wf_multiplier: wfMult
+                            specific_yield: sy
                         })
                     });
                     const json = await res.json();
@@ -1036,12 +939,12 @@
 
                 // Fallback chart
                 const labels = [], baseArr = [], simArr = [];
-                let b = -0.32, s = initWtd;
+                let b = -0.32, s = -0.32;
                 for (let i = 1; i <= 28; i++) {
                     labels.push(`${i}`);
                     const P = i % 4 === 0 ? 8 : 0;
                     b += (1 / 0.309) * ((P - 5.5) / 1000);
-                    s += (1 / sy) * ((P - (3.85 + 1.65 * wfMult)) / 1000);
+                    s += (1 / sy) * ((P - 5.50) / 1000);
                     baseArr.push(parseFloat(b.toFixed(3)));
                     simArr.push(parseFloat(s.toFixed(3)));
                 }
