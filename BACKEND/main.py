@@ -198,20 +198,29 @@ def api_tmat(date: str):
 def api_pfvi(date: str):
     target = valid_date(date)
     if target.year <= 2019:
-        path = DATA_DIR / 'PFVI_Harian_Pulang_Pisau_2001_2019.parquet'
-        if not path.exists():
-            return {'date': target.isoformat(), 'data': [],
-                    'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
-        with duckdb.connect() as con:
-            rows = con.execute(
-                'SELECT grid_id, PFVI FROM read_parquet(?) '
-                'WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
-                [str(path), target.isoformat()],
-            ).fetchall()
-        data = [{'grid_id': gid, 'pfvi': number(pfvi)} for gid, pfvi in rows]
-        return {'date': target.isoformat(), 'data': data,
-                'summary': {'vulnerable_grids': sum(1 for row in data if row['pfvi'] is not None and row['pfvi'] >= 70)},
-                'status': 'available'}
+        monthly_path = DATA_DIR / 'Website_JSON' / f'PFVI_{target.year}_{target.month:02d}.json'
+        if monthly_path.exists():
+            monthly = json.loads(monthly_path.read_text(encoding='utf-8'))
+            values = monthly.get(target.isoformat())
+            if values is not None:
+                data = [{'grid_id': gid, 'pfvi': number(value)} for gid, value in values.items()]
+                return {'date': target.isoformat(), 'data': data,
+                        'summary': {'vulnerable_grids': sum(1 for row in data if row['pfvi'] is not None and row['pfvi'] >= 70)},
+                        'status': 'available'}
+
+        parquet_path = DATA_DIR / 'PFVI_Harian_Pulang_Pisau_2001_2019.parquet'
+        if parquet_path.exists():
+            with duckdb.connect() as con:
+                rows = con.execute(
+                    'SELECT grid_id, PFVI FROM read_parquet(?) '
+                    'WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
+                    [str(parquet_path), target.isoformat()],
+                ).fetchall()
+            data = [{'grid_id': gid, 'pfvi': number(pfvi)} for gid, pfvi in rows]
+            if data:
+                return {'date': target.isoformat(), 'data': data,
+                        'summary': {'vulnerable_grids': sum(1 for row in data if row['pfvi'] is not None and row['pfvi'] >= 70)},
+                        'status': 'available'}
 
     return {'date': target.isoformat(), 'data': [],
             'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
