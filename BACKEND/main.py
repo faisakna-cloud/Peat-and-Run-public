@@ -197,17 +197,24 @@ def api_tmat(date: str):
 @app.get('/api/pfvi')
 def api_pfvi(date: str):
     target = valid_date(date)
-    path = DATA_DIR / 'Website_JSON' / f'PFVI_{target.year}_{target.month:02d}.json'
-    if not path.exists():
-        return {'date': target.isoformat(), 'data': [],
-                'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
-    monthly = json.loads(path.read_text(encoding='utf-8'))
-    values = monthly.get(target.isoformat())
-    if values is None:
-        raise HTTPException(404, 'Data PFVI untuk tanggal tersebut tidak tersedia')
-    data = [{'grid_id': gid, 'pfvi': number(value)} for gid, value in values.items()]
-    return {'date': target.isoformat(), 'data': data,
-            'summary': {'vulnerable_grids': sum(1 for row in data if row['pfvi'] is not None and row['pfvi'] >= 70)}}
+    if target.year <= 2019:
+        path = DATA_DIR / 'PFVI_Harian_Pulang_Pisau_2001_2019.parquet'
+        if not path.exists():
+            return {'date': target.isoformat(), 'data': [],
+                    'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
+        with duckdb.connect() as con:
+            rows = con.execute(
+                'SELECT grid_id, PFVI FROM read_parquet(?) '
+                'WHERE CAST(tanggal AS DATE) = ? ORDER BY grid_id',
+                [str(path), target.isoformat()],
+            ).fetchall()
+        data = [{'grid_id': gid, 'pfvi': number(pfvi)} for gid, pfvi in rows]
+        return {'date': target.isoformat(), 'data': data,
+                'summary': {'vulnerable_grids': sum(1 for row in data if row['pfvi'] is not None and row['pfvi'] >= 70)},
+                'status': 'available'}
+
+    return {'date': target.isoformat(), 'data': [],
+            'summary': {'vulnerable_grids': 0}, 'status': 'not_available'}
 
 
 @app.get('/api/tmat/timeseries')
