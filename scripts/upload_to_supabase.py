@@ -18,14 +18,14 @@ from pathlib import Path
 import duckdb
 import httpx
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "DATA"
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:
+    pass
 
 TMAT_PARQUET = (DATA_DIR / "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
 PFVI_PARQUET = (DATA_DIR / "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
