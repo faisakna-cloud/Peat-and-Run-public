@@ -181,6 +181,8 @@ cython_debug/
 .cursorindexingignore
 *.nc
 *.zip
-# Allow DATA folder for deployment (exclude raw NetCDF via *.nc above)
+*.bak
+# Allow DATA folder for deployment (exclude raw NetCDF & backup via *.nc / *.bak above)
 DATA/Tmax/
 DATA/Tmin/
+DATA/Realtime_TMAT_PFVI.parquet

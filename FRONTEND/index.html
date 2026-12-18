@@ -98,8 +98,8 @@
                     <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">
                         GDSS Gambut Pulang Pisau
                     </span>
-                    <span id="apiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 border border-emerald-300/40">
-                        API Terhubung
+                    <span id="apiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800/40 text-slate-100 border border-white/30">
+                        Menghubungkan API...
                     </span>
                 </div>
                 <h1 class="text-lg font-bold tracking-tight">Kabupaten Pulang Pisau</h1>
@@ -107,11 +107,11 @@
                     <span>📍 Kalimantan Tengah • Kawasan Eks-PLG</span>
                 </p>
                 <div class="mt-2.5 flex items-center gap-3 text-[11px] text-blue-50 bg-black/15 p-1.5 rounded-lg">
-                    <span class="flex items-center gap-1 font-medium">⛅ 31°C Sebagian Berawan</span>
+                    <span class="flex items-center gap-1 font-medium">🛰️ CHIRPS + GEFS Near Real-Time</span>
                     <span>•</span>
-                    <span id="overviewGridCount">296 Grid Pantau</span>
+                    <span id="overviewGridCount">251 Grid Pantau</span>
                     <span>•</span>
-                    <span id="overviewHighRisk" class="text-amber-300 font-semibold">4 Rawan</span>
+                    <span id="overviewHighRisk" class="text-amber-300 font-semibold">0 Rawan</span>
                 </div>
             </div>
 
@@ -248,7 +248,7 @@
         <!-- Date Picker Pill -->
         <div class="gmap-pill px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-slate-700">
             <span class="text-slate-400">📅</span>
-            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01" max="2019-12-31"
+            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01"
                 onchange="loadSpatialData()" class="bg-transparent text-xs text-slate-800 font-semibold focus:outline-none cursor-pointer">
         </div>
     </div>
@@ -589,6 +589,30 @@
             updateLegendAndMetadata();
             calculateWaqfFinancing();
 
+            const badge = document.getElementById('apiStatusBadge');
+            const dp = document.getElementById('datePicker');
+
+            // Cek status backend (Supabase vs Lokal) dan tanggal data terbaru
+            try {
+                const hRes = await fetch(`${API_BASE}/api/health`);
+                if (hRes.ok) {
+                    const health = await hRes.json();
+                    const modeLabel = health.backend === 'supabase' ? 'Supabase Cloud' : 'Parquet Lokal';
+                    badge.textContent = `API Terhubung (${modeLabel})`;
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 border border-emerald-300/40';
+                    if (health.latest_date) {
+                        dp.max = health.latest_date;
+                        if (health.latest_date > '2019-12-31') {
+                            dp.value = health.latest_date;
+                        }
+                    }
+                    if (health.min_date) dp.min = health.min_date;
+                }
+            } catch (e) {
+                badge.textContent = 'Mode Offline (Fallback)';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 border border-amber-300/40';
+            }
+
             // Load GeoJSON Grid
             try {
                 const res = await fetch(`${API_BASE}/api/geojson`);
@@ -596,6 +620,8 @@
                 geojsonData = await res.json();
             } catch (err) {
                 geojsonData = buildFallbackGeoJSON();
+                badge.textContent = 'Mode Offline (Fallback)';
+                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 border border-amber-300/40';
             }
 
             // Load Batas Resmi Kabupaten Pulang Pisau & Jaringan Jalan
@@ -698,8 +724,10 @@
                 currentPfviMap = {};
                 (pfviJson.data || []).forEach(row => { currentPfviMap[row.grid_id] = row.pfvi; });
 
-                document.getElementById('overviewGridCount').textContent = `${tmatJson.data?.length || 296} Grid Pantau`;
-                document.getElementById('overviewHighRisk').textContent = `${tmatJson.summary?.vulnerable_grids || 4} Rawan Kritis`;
+                const gridCount = geojsonData?.features?.length ?? tmatJson.data?.length ?? 251;
+                const vulnCount = tmatJson.summary?.vulnerable_grids ?? 0;
+                document.getElementById('overviewGridCount').textContent = `${gridCount} Grid Pantau`;
+                document.getElementById('overviewHighRisk').textContent = `${vulnCount} Rawan Kritis`;
             } catch (e) {
                 currentTmatMap = { '113.55_-2.80': { grid_id: '113.55_-2.80', tmat: -0.32, ch: 0, eto: 4.12, kelas_gambut: 'DF' } };
                 currentPfviMap = { '113.55_-2.80': 61.01 };

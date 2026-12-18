@@ -7,9 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Salin dependencies dan install
+# Salin dependencies penuh (untuk lokal/Docker fallback) dan install
 COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-local.txt /app/requirements-local.txt
+RUN pip install --no-cache-dir -r requirements-local.txt
 
 # Salin seluruh proyek ke /app
 COPY . /app

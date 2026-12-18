@@ -1,0 +1,45 @@
+name: Sync Near Real-Time TMAT & PFVI (dynamical.org -> Supabase)
+
+on:
+  schedule:
+    # Jalan otomatis setiap hari pukul 02:00 UTC (09:00 WIB)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Opsional tanggal mulai (YYYY-MM-DD)"
+        required: false
+      end_date:
+        description: "Opsional tanggal akhir (YYYY-MM-DD)"
+        required: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pipeline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-local.txt
+
+      - name: Run dynamical.org TMAT & PFVI sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.start_date }}" ]; then
+            ARGS="$ARGS --start ${{ github.event.inputs.start_date }}"
+          fi
+          if [ -n "${{ github.event.inputs.end_date }}" ]; then
+            ARGS="$ARGS --end ${{ github.event.inputs.end_date }}"
+          fi
+          python scripts/sync_dynamical.py $ARGS
