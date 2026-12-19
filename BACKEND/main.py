@@ -435,7 +435,7 @@ def _fetch_grid_series_supabase(grid_id: str, start_date: str, end_date: str) ->
                 ("grid_idx", f"eq.{grid_idx}"),
                 ("tanggal", f"gte.{start_date}"),
                 ("tanggal", f"lte.{end_date}"),
-                ("select", "tanggal,ch,et0,wtd,et_wf"),
+                ("select", "tanggal,ch,et0,wtd,et_wf,pfvi"),
                 ("order", "tanggal.asc"),
                 ("limit", str(page_size)),
                 ("offset", str(offset)),
@@ -455,6 +455,7 @@ def _fetch_grid_series_supabase(grid_id: str, start_date: str, end_date: str) ->
             "eto": float(r["et0"]),
             "baseline_tmat": float(r["wtd"]),
             "et_wf": float(r["et_wf"]),
+            "pfvi": float(r["pfvi"]) if r.get("pfvi") is not None else None,
         }
         for r in rows
     ]
@@ -465,18 +466,36 @@ def _fetch_grid_series_local(grid_id: str, start_date: str, end_date: str) -> tu
     con = _get_duck()
     frames = []
     if start_date <= "2019-12-31" and os.path.exists(TMAT_PARQUET):
-        q_hist = f"""
-            SELECT strftime(tanggal, '%Y-%m-%d') as tanggal,
-                   kelas_gambut,
-                   CH as ch,
-                   ET0 as eto,
-                   WTD as baseline_tmat,
-                   ET_WF as et_wf
-            FROM '{TMAT_PARQUET}'
-            WHERE grid_id = ?
-              AND strftime(tanggal, '%Y-%m-%d') BETWEEN ? AND ?
-            ORDER BY tanggal ASC
-        """
+        if os.path.exists(PFVI_PARQUET):
+            q_hist = f"""
+                SELECT strftime(t.tanggal, '%Y-%m-%d') as tanggal,
+                       t.kelas_gambut,
+                       t.CH as ch,
+                       t.ET0 as eto,
+                       t.WTD as baseline_tmat,
+                       t.ET_WF as et_wf,
+                       p.PFVI as pfvi
+                FROM '{TMAT_PARQUET}' t
+                LEFT JOIN '{PFVI_PARQUET}' p
+                  ON t.grid_id = p.grid_id AND strftime(t.tanggal, '%Y-%m-%d') = strftime(p.tanggal, '%Y-%m-%d')
+                WHERE t.grid_id = ?
+                  AND strftime(t.tanggal, '%Y-%m-%d') BETWEEN ? AND ?
+                ORDER BY t.tanggal ASC
+            """
+        else:
+            q_hist = f"""
+                SELECT strftime(tanggal, '%Y-%m-%d') as tanggal,
+                       kelas_gambut,
+                       CH as ch,
+                       ET0 as eto,
+                       WTD as baseline_tmat,
+                       ET_WF as et_wf,
+                       NULL as pfvi
+                FROM '{TMAT_PARQUET}'
+                WHERE grid_id = ?
+                  AND strftime(tanggal, '%Y-%m-%d') BETWEEN ? AND ?
+                ORDER BY tanggal ASC
+            """
         df_h = con.execute(q_hist, [grid_id, start_date, min(end_date, "2019-12-31")]).df()
         if not df_h.empty:
             frames.append(df_h)
@@ -488,7 +507,8 @@ def _fetch_grid_series_local(grid_id: str, start_date: str, end_date: str) -> tu
                    CH as ch,
                    ET0 as eto,
                    WTD as baseline_tmat,
-                   ET_WF as et_wf
+                   ET_WF as et_wf,
+                   PFVI as pfvi
             FROM '{REALTIME_PARQUET}'
             WHERE grid_id = ?
               AND strftime(CAST(tanggal AS DATE), '%Y-%m-%d') BETWEEN ? AND ?
@@ -504,7 +524,7 @@ def _fetch_grid_series_local(grid_id: str, start_date: str, end_date: str) -> tu
     import pandas as pd
     df = pd.concat(frames, ignore_index=True).sort_values("tanggal")
     peat_class = str(df.iloc[0]["kelas_gambut"] or "DF").strip()
-    series = df[["tanggal", "ch", "eto", "baseline_tmat", "et_wf"]].to_dict(orient="records")
+    series = df[["tanggal", "ch", "eto", "baseline_tmat", "et_wf", "pfvi"]].to_dict(orient="records")
     return peat_class, series
 
 
@@ -537,12 +557,16 @@ def simulate_single_grid(req: SimulationRequest):
                 wtd_curr = min(0.20, max(-2.0, wtd_curr + delta_wtd))
                 sim_val = round(wtd_curr, 4)
 
+            pfvi_raw = row.get("pfvi")
+            pfvi_val = round(float(pfvi_raw), 2) if pfvi_raw is not None and pfvi_raw == pfvi_raw else None
+
             out_series.append({
                 "tanggal": row["tanggal"],
                 "ch": float(row["ch"]),
                 "eto": float(row["eto"]),
                 "baseline_tmat": float(row["baseline_tmat"]),
                 "simulated_tmat": sim_val,
+                "pfvi": pfvi_val,
             })
 
         return {

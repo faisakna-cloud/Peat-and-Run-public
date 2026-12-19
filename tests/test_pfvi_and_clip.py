@@ -70,8 +70,21 @@ def test_landing_and_map_routes():
     assert "openWaqfSimulator" in res_map.text
     assert "toggleMapFeaturesMenu" in res_map.text
     assert "toggleBasemapMenu" in res_map.text
+    assert "switchHydrologyTab" in res_map.text
+    assert "syncSimParamsFromGrid" in res_map.text
+    assert "renderActualChart" in res_map.text
     assert "toggleContourMode" not in res_map.text
     assert "toggleRoadsOverlay" not in res_map.text
+
+    res_sim = client.post(
+        "/api/simulate-grid",
+        json={"grid_id": "113.55_-2.80", "start_date": "2019-05-01", "end_date": "2019-05-05"},
+    )
+    assert res_sim.status_code == 200
+    sim_json = res_sim.json()
+    if sim_json.get("series"):
+        assert "pfvi" in sim_json["series"][0]
+        assert "baseline_tmat" in sim_json["series"][0]
 
     res_waqf = client.get("/waqf.html")
     assert res_waqf.status_code == 200

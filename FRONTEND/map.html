@@ -270,7 +270,7 @@
         </button>
     </div>
 
-    <!-- 5. PANEL KIRI: SIMULASI HIDROLOGI 1 GRID (DRAWER) -->
+    <!-- 5. PANEL KANAN: SIMULASI HIDROLOGI 1 GRID (DRAWER) -->
     <aside id="leftDrawer" class="hidden fixed top-16 right-3 bottom-16 w-80 md:w-96 z-30 gmap-card p-4 overflow-y-auto flex flex-col gap-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <div>
@@ -282,8 +282,29 @@
             </button>
         </div>
 
-        <!-- Parameter Simulasi -->
-        <div class="space-y-2.5 text-xs">
+        <!-- Mode Tab: Data Aktual (Default) vs Simulasi Skenario -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
+            <button type="button" onclick="switchHydrologyTab('actual')" id="tabHydroActual"
+                class="py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1">
+                <span>📊 Data Aktual</span>
+            </button>
+            <button type="button" onclick="switchHydrologyTab('scenario')" id="tabHydroScenario"
+                class="py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+                <span>🎛️ Simulasi Skenario</span>
+            </button>
+        </div>
+
+        <!-- Ringkasan Grid Aktif -->
+        <div id="actualGridMeta" class="bg-blue-50/70 border border-blue-100 rounded-xl px-3 py-2 text-[11px] flex items-center justify-between">
+            <div>
+                <span class="font-bold text-slate-800">Grid <span id="hydroMetaGrid" class="font-mono text-blue-700">113.55_-2.80</span></span>
+                <span id="hydroMetaClass" class="ml-1.5 px-1.5 py-0.5 rounded bg-white text-[10px] font-semibold text-amber-800 border border-amber-200">DF</span>
+            </div>
+            <span id="hydroMetaSource" class="text-[10px] font-medium text-blue-700">TMAT &amp; PFVI Harian</span>
+        </div>
+
+        <!-- Parameter Simulasi (Ditampilkan pada Tab Simulasi Skenario) -->
+        <div id="scenarioControlsBox" class="hidden space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-700">Parameter Interaktif</span>
                 <button onclick="resetSimParams()" class="text-[10px] text-blue-600 hover:underline font-semibold">Reset Baseline</button>
@@ -306,7 +327,7 @@
                     <span class="text-slate-600">TMAT Awal (WTD<sub>t-1</sub>)</span>
                     <span id="valInitWtd" class="font-mono text-blue-600 font-bold">-0.30 m</span>
                 </div>
-                <input type="range" id="paramInitWtd" min="-1.00" max="0.05" step="0.02" value="-0.30" oninput="runGridSimulation()"
+                <input type="range" id="paramInitWtd" min="-1.50" max="0.20" step="0.01" value="-0.30" oninput="runGridSimulation()"
                     class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
             </div>
 
@@ -324,9 +345,9 @@
         </div>
 
         <!-- Grafik Chart.js -->
-        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex-1 min-h-[190px] flex flex-col">
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex-1 min-h-[210px] flex flex-col">
             <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[10px] font-bold text-slate-700">Grafik TMAT: Baseline vs Simulasi</span>
+                <span id="hydroChartTitle" class="text-[10px] font-bold text-slate-700">Data Aktual Harian: TMAT &amp; PFVI</span>
                 <span class="text-[9px] text-rose-600 font-semibold">Ambang Kritis: -0.40m</span>
             </div>
             <div class="relative flex-1 w-full">
@@ -419,6 +440,7 @@
 
         // STATE APLIKASI
         let activeBaseLayer = 'tmat'; // 'tmat' atau 'pfvi'
+        let hydroTabMode = 'actual'; // 'actual' atau 'scenario'
         let showBoundary = true;
         let filterRescuePriority = false;
         let selectedGridId = '113.55_-2.80';
@@ -577,6 +599,7 @@
 
             renderSpatialVisuals();
             updateSelectedGridPanel();
+            syncSimParamsFromGrid();
             runGridSimulation();
         }
 
@@ -636,6 +659,8 @@
                         selectedGridId = gid;
                         renderSpatialVisuals();
                         updateSelectedGridPanel();
+                        syncSimParamsFromGrid();
+                        document.getElementById('leftDrawer').classList.remove('hidden');
                         runGridSimulation();
                     });
                 }
@@ -666,6 +691,8 @@
                 map.flyTo([coords[0][1], coords[0][0]], 11);
                 renderSpatialVisuals();
                 updateSelectedGridPanel();
+                syncSimParamsFromGrid();
+                document.getElementById('leftDrawer').classList.remove('hidden');
                 runGridSimulation();
                 return;
             }
@@ -749,12 +776,53 @@
             document.getElementById(id).classList.toggle('hidden');
         }
 
-        function resetSimParams() {
-            const tRow = currentTmatMap[selectedGridId];
-            const pClass = tRow?.kelas_gambut || 'DF';
-            document.getElementById('paramSy').value = pClass === 'DB' ? 0.483 : pClass === 'UF' ? 0.362 : 0.309;
-            document.getElementById('paramInitWtd').value = tRow ? tRow.tmat.toFixed(2) : -0.32;
+        const CLASS_DEFAULT_SY = { DB: 0.483, UF: 0.362, DF: 0.309 };
+
+        function syncSimParamsFromGrid(gridId = selectedGridId) {
+            const tRow = currentTmatMap[gridId];
+            const featClass = geojsonData?.features?.find(f => f.properties.grid_id === gridId)?.properties?.kelas_gambut;
+            const pClass = (tRow?.kelas_gambut || featClass || 'DF').trim();
+            const defaultSy = CLASS_DEFAULT_SY[pClass] ?? 0.309;
+            const rawTmat = (tRow && tRow.tmat !== null && tRow.tmat !== undefined) ? Number(tRow.tmat) : -0.32;
+            const clampedTmat = Math.max(-1.50, Math.min(0.20, rawTmat));
+
+            document.getElementById('paramSy').value = defaultSy;
+            document.getElementById('paramInitWtd').value = clampedTmat.toFixed(2);
             document.getElementById('paramWfMult').value = 1.00;
+
+            document.getElementById('valSy').textContent = defaultSy.toFixed(3);
+            document.getElementById('valInitWtd').textContent = `${clampedTmat.toFixed(2)} m`;
+            document.getElementById('valWfMult').textContent = '1.00×';
+
+            const metaGrid = document.getElementById('hydroMetaGrid');
+            const metaClass = document.getElementById('hydroMetaClass');
+            if (metaGrid) metaGrid.textContent = gridId;
+            if (metaClass) metaClass.textContent = pClass;
+        }
+
+        function switchHydrologyTab(mode) {
+            hydroTabMode = mode === 'scenario' ? 'scenario' : 'actual';
+            const btnAct = document.getElementById('tabHydroActual');
+            const btnScen = document.getElementById('tabHydroScenario');
+            const controls = document.getElementById('scenarioControlsBox');
+            const titleEl = document.getElementById('hydroChartTitle');
+
+            if (hydroTabMode === 'actual') {
+                btnAct.className = 'py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1';
+                btnScen.className = 'py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+                controls.classList.add('hidden');
+                titleEl.textContent = 'Data Aktual Harian: TMAT & PFVI';
+            } else {
+                btnAct.className = 'py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+                btnScen.className = 'py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1';
+                controls.classList.remove('hidden');
+                titleEl.textContent = 'Grafik TMAT: Baseline vs Simulasi';
+            }
+            runGridSimulation();
+        }
+
+        function resetSimParams() {
+            syncSimParamsFromGrid();
             runGridSimulation();
         }
 
@@ -770,9 +838,12 @@
             clearTimeout(simDebounceTimer);
             simDebounceTimer = setTimeout(async () => {
                 const dateStr = document.getElementById('datePicker').value;
+                const yyyy = parseInt(dateStr.slice(0, 4), 10);
+                const mm = parseInt(dateStr.slice(5, 7), 10);
+                const lastDay = String(new Date(yyyy, mm, 0).getDate()).padStart(2, '0');
                 const yyyyMm = dateStr.slice(0, 7);
                 const startDate = `${yyyyMm}-01`;
-                const endDate = `${yyyyMm}-28`;
+                const endDate = `${yyyyMm}-${lastDay}`;
 
                 try {
                     const res = await fetch(`${API_BASE}/api/simulate-grid`, {
@@ -789,18 +860,27 @@
                     });
                     const json = await res.json();
                     if (json.series && json.series.length > 0) {
-                        renderChart(
-                            json.series.map(s => s.tanggal.slice(8)),
-                            json.series.map(s => s.baseline_tmat),
-                            json.series.map(s => s.simulated_tmat)
-                        );
+                        const labels = json.series.map(s => s.tanggal.slice(8));
+                        if (hydroTabMode === 'actual') {
+                            renderActualChart(
+                                labels,
+                                json.series.map(s => s.baseline_tmat),
+                                json.series.map(s => s.pfvi ?? null)
+                            );
+                        } else {
+                            renderScenarioChart(
+                                labels,
+                                json.series.map(s => s.baseline_tmat),
+                                json.series.map(s => s.simulated_tmat)
+                            );
+                        }
                         return;
                     }
                 } catch (e) {}
 
                 // Fallback chart
-                const labels = [], baseArr = [], simArr = [];
-                let b = -0.32, s = initWtd;
+                const labels = [], baseArr = [], simArr = [], pfviArr = [];
+                let b = initWtd, s = initWtd;
                 for (let i = 1; i <= 28; i++) {
                     labels.push(`${i}`);
                     const P = i % 4 === 0 ? 8 : 0;
@@ -808,12 +888,87 @@
                     s += (1 / sy) * ((P - (3.85 + 1.65 * wfMult)) / 1000);
                     baseArr.push(parseFloat(b.toFixed(3)));
                     simArr.push(parseFloat(s.toFixed(3)));
+                    pfviArr.push(Math.max(0, Math.min(300, Math.round(70 + (-b * 120)))));
                 }
-                renderChart(labels, baseArr, simArr);
+                if (hydroTabMode === 'actual') {
+                    renderActualChart(labels, baseArr, pfviArr);
+                } else {
+                    renderScenarioChart(labels, baseArr, simArr);
+                }
             }, 120);
         }
 
-        function renderChart(labels, baselineData, simData) {
+        function renderActualChart(labels, tmatData, pfviData) {
+            const ctx = document.getElementById('tmatChart').getContext('2d');
+            if (tmatChartInstance) tmatChartInstance.destroy();
+
+            tmatChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'TMAT Aktual (m)',
+                            data: tmatData,
+                            yAxisID: 'y',
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                            borderWidth: 2,
+                            tension: 0.25,
+                            fill: true,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'PFVI Aktual (0–300)',
+                            data: pfviData,
+                            yAxisID: 'y1',
+                            borderColor: '#ea580c',
+                            backgroundColor: 'rgba(234, 88, 12, 0.08)',
+                            borderWidth: 2,
+                            tension: 0.25,
+                            fill: false,
+                            pointRadius: 2
+                        },
+                        {
+                            label: 'Kritis (-0.40m)',
+                            data: labels.map(() => -0.40),
+                            yAxisID: 'y',
+                            borderColor: 'rgba(239, 68, 68, 0.7)',
+                            borderDash: [4, 4],
+                            borderWidth: 1,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { labels: { color: '#475569', font: { size: 9 }, boxWidth: 10 } } },
+                    scales: {
+                        x: { ticks: { color: '#64748b', font: { size: 9 } }, grid: { color: 'rgba(226, 232, 240, 0.8)' } },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            title: { display: true, text: 'TMAT (m)', color: '#0284c7', font: { size: 9, weight: 'bold' } },
+                            ticks: { color: '#0284c7', font: { size: 9 } },
+                            grid: { color: 'rgba(226, 232, 240, 0.8)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 300,
+                            title: { display: true, text: 'PFVI', color: '#ea580c', font: { size: 9, weight: 'bold' } },
+                            ticks: { color: '#ea580c', font: { size: 9 } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderScenarioChart(labels, baselineData, simData) {
             const ctx = document.getElementById('tmatChart').getContext('2d');
             if (tmatChartInstance) tmatChartInstance.destroy();
 
