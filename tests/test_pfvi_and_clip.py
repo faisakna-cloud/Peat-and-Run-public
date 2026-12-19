@@ -45,7 +45,7 @@ def test_clipped_geojson_invariants():
 def test_vercel_api_entrypoint_imports():
     from api.index import app
     routes = {r.path for r in app.routes}
-    for expected in ("/", "/map.html", "/api/health", "/api/latest-date", "/api/data-range", "/api/geojson", "/api/tmat", "/api/pfvi", "/api/simulate-grid"):
+    for expected in ("/", "/map.html", "/waqf.html", "/api/health", "/api/latest-date", "/api/data-range", "/api/geojson", "/api/tmat", "/api/pfvi", "/api/simulate-grid"):
         assert expected in routes
 
 
@@ -67,10 +67,17 @@ def test_landing_and_map_routes():
     assert res_map.status_code == 200
     assert "leaflet" in res_map.text.lower()
     assert 'href="/"' in res_map.text
+    assert "openWaqfSimulator" in res_map.text
     assert "toggleMapFeaturesMenu" in res_map.text
     assert "toggleBasemapMenu" in res_map.text
     assert "toggleContourMode" not in res_map.text
     assert "toggleRoadsOverlay" not in res_map.text
+
+    res_waqf = client.get("/waqf.html")
+    assert res_waqf.status_code == 200
+    assert "Productive Cash Waqf" in res_waqf.text
+    assert "W = P" in res_waqf.text
+    assert "G = max(0, C" in res_waqf.text
 
     res_range = client.get("/api/data-range")
     assert res_range.status_code == 200

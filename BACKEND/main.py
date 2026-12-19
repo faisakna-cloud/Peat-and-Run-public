@@ -35,6 +35,7 @@ DATA_DIR = BASE_DIR / "DATA"
 FRONTEND_DIR = BASE_DIR / "FRONTEND"
 INDEX_HTML_PATH = FRONTEND_DIR / "index.html"
 MAP_HTML_PATH = FRONTEND_DIR / "map.html"
+WAQF_HTML_PATH = FRONTEND_DIR / "waqf.html"
 TMAT_PARQUET = (DATA_DIR / "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
 PFVI_PARQUET = (DATA_DIR / "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
 REALTIME_PARQUET = (DATA_DIR / "Realtime_TMAT_PFVI.parquet").as_posix()
@@ -162,6 +163,14 @@ def read_map():
     if MAP_HTML_PATH.exists():
         return FileResponse(MAP_HTML_PATH)
     return {"message": "FRONTEND/map.html not found."}
+
+
+@app.get("/waqf.html")
+@app.get("/waqf")
+def read_waqf():
+    if WAQF_HTML_PATH.exists():
+        return FileResponse(WAQF_HTML_PATH)
+    return {"message": "FRONTEND/waqf.html not found."}
 
 
 @app.get("/api/health")

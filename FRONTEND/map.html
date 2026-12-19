@@ -146,7 +146,7 @@
                     <span class="text-[10px] font-medium text-slate-600">Tolong Cepat</span>
                 </button>
 
-                <button onclick="toggleDrawer('rightDrawer')" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                <button onclick="openWaqfSimulator()" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
                     <div class="w-9 h-9 rounded-full bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center mb-1 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -335,75 +335,6 @@
         </div>
     </aside>
 
-    <!-- 6. PANEL KANAN: WAQF FINANCING SIMULATOR -->
-    <aside id="rightDrawer" class="hidden fixed top-16 right-3 bottom-16 w-80 md:w-96 z-30 gmap-card p-4 overflow-y-auto flex flex-col gap-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-            <div>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-600">Waqf Financing Simulator</h2>
-                <p class="text-[10px] text-slate-500">Rencana Anggaran Biaya & Funding Gap Intervensi</p>
-            </div>
-            <button onclick="toggleDrawer('rightDrawer')" class="text-slate-400 hover:text-slate-600 p-1">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-        </div>
-
-        <div class="space-y-2 text-xs">
-            <label class="block text-[11px] font-bold text-slate-700">1. Opsi Intervensi Lokasi</label>
-            <select id="interventionSelect" onchange="calculateWaqfFinancing()"
-                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium focus:outline-none focus:border-emerald-500">
-                <option value="patroli">Patroli Preventif Terpadu (Prioritas Model C) — Rp 12.000.000</option>
-                <option value="inspeksi">Pemeriksaan Lapangan & Piezometer — Rp 8.500.000</option>
-                <option value="edukasi">Edukasi & Pembinaan MPA Masyarakat — Rp 15.000.000</option>
-                <option value="sekat_kanal">Rehabilitasi / Konstruksi Sekat Kanal — Rp 35.000.000</option>
-            </select>
-            <p id="interventionDesc" class="text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api.
-            </p>
-        </div>
-
-        <div class="space-y-2 text-xs border-t border-slate-100 pt-2">
-            <span class="block text-[11px] font-bold text-slate-700">2. Asumsi Skema Wakaf Uang</span>
-            <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">Pokok Wakaf Dikelola (Rp)</label>
-                <input type="number" id="waqfPrincipal" value="100000000" step="10000000" oninput="calculateWaqfFinancing()"
-                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono font-bold focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-                <div>
-                    <label class="text-[10px] text-slate-500 block mb-0.5">Imbal Hasil Bersih (%/thn)</label>
-                    <input type="number" id="waqfReturnRate" value="5.0" step="0.5" min="0" max="20" oninput="calculateWaqfFinancing()"
-                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
-                </div>
-                <div>
-                    <label class="text-[10px] text-slate-500 block mb-0.5">Alokasi Program (%)</label>
-                    <input type="number" id="waqfProgramShare" value="60" step="5" min="0" max="100" oninput="calculateWaqfFinancing()"
-                        class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
-                </div>
-            </div>
-            <div>
-                <label class="text-[10px] text-slate-500 block mb-0.5">Pendanaan Pelengkap / CSR (Rp)</label>
-                <input type="number" id="externalGrant" value="0" step="1000000" oninput="calculateWaqfFinancing()"
-                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-mono focus:outline-none focus:border-emerald-500">
-            </div>
-        </div>
-
-        <div class="mt-auto bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
-            <div class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Kelayakan Pembiayaan Tahunan</div>
-            <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-lg border border-slate-100 text-xs">
-                <span class="text-slate-600">Estimasi Kebutuhan (RAB)</span>
-                <span id="outEstimatedCost" class="font-mono font-bold text-slate-800">Rp 12.000.000</span>
-            </div>
-            <div class="flex justify-between items-center bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-100 text-xs">
-                <span class="text-emerald-800">Bagi Hasil Wakaf Bersih</span>
-                <span id="outAvailableWaqf" class="font-mono font-bold text-emerald-700">Rp 3.000.000</span>
-            </div>
-            <div class="flex justify-between items-center bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-100 text-xs">
-                <span class="text-rose-800 font-medium">Funding Gap</span>
-                <span id="outFundingGap" class="font-mono font-bold text-rose-600 text-sm">Rp 9.000.000</span>
-            </div>
-        </div>
-    </aside>
-
     <!-- 7. BOTTOM BAR: LEGENDA & STATUS AKSES CEPAT -->
     <footer class="fixed bottom-3 right-3 z-20 gmap-card px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
         <div id="legendContainer" class="flex flex-wrap items-center gap-2.5 text-[11px]"></div>
@@ -528,7 +459,6 @@
 
         async function initApp() {
             updateLegendAndMetadata();
-            calculateWaqfFinancing();
 
             const badge = document.getElementById('apiStatusBadge');
             const dp = document.getElementById('datePicker');
@@ -953,33 +883,12 @@
             }
         }
 
-        // WAQF SIMULATOR
-        const INTERVENTION_CATALOG = {
-            patroli: { cost: 12000000, desc: "Patroli lapangan pada grid prioritas skor tinggi untuk pencegahan penyulutan api." },
-            inspeksi: { cost: 8500000, desc: "Verifikasi lapangan kondisi TMAT/PFVI dan kalibrasi alat ukur muka air tanah." },
-            edukasi: { cost: 15000000, desc: "Pendampingan tata kelola lahan gambut tanpa bakar bagi masyarakat sekitar grid." },
-            sekat_kanal: { cost: 35000000, desc: "Konstruksi penahan aliran keluar (WF) pada kanal gambut terdrainase (DF/DB)." }
-        };
-
-        function calculateWaqfFinancing() {
-            const key = document.getElementById('interventionSelect').value;
-            const principal = parseFloat(document.getElementById('waqfPrincipal').value) || 0;
-            const rate = (parseFloat(document.getElementById('waqfReturnRate').value) || 0) / 100;
-            const share = (parseFloat(document.getElementById('waqfProgramShare').value) || 0) / 100;
-            const grant = parseFloat(document.getElementById('externalGrant').value) || 0;
-
-            const item = INTERVENTION_CATALOG[key];
-            const availableWaqf = principal * rate * share;
-            const gap = Math.max(0, item.cost - (availableWaqf + grant));
-
-            const fmt = (v) => `Rp ${Math.round(v).toLocaleString('id-ID')}`;
-            document.getElementById('interventionDesc').textContent = item.desc;
-            document.getElementById('outEstimatedCost').textContent = fmt(item.cost);
-            document.getElementById('outAvailableWaqf').textContent = fmt(availableWaqf);
-
-            const gapEl = document.getElementById('outFundingGap');
-            gapEl.textContent = gap === 0 ? "Rp 0 (Terpenuhi)" : fmt(gap);
-            gapEl.className = gap === 0 ? "font-mono font-bold text-emerald-600 text-sm" : "font-mono font-bold text-rose-600 text-sm";
+        function openWaqfSimulator() {
+            const dateVal = document.getElementById('datePicker')?.value || '';
+            const params = new URLSearchParams();
+            if (selectedGridId) params.set('grid', selectedGridId);
+            if (dateVal) params.set('date', dateVal);
+            window.location.href = `waqf.html?${params.toString()}`;
         }
 
         initApp();
