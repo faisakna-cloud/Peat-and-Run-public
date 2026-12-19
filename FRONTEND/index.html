@@ -88,6 +88,76 @@
             background: radial-gradient(circle at 50% 25%, #FFFFFF 0%, #EEF2F5 72%, #DDE4EB 100%);
             box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(197, 194, 103, 0.85);
         }
+        /* Partners Infinite Marquee Strip */
+        .partner-marquee-viewport {
+            position: relative;
+            overflow: hidden;
+            background-color: #F7F5EE;
+            border-top: 1px solid rgba(197, 194, 103, 0.35);
+            border-bottom: 1px solid rgba(197, 194, 103, 0.35);
+        }
+        .partner-marquee-viewport::before,
+        .partner-marquee-viewport::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 72px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .partner-marquee-viewport::before {
+            left: 0;
+            background: linear-gradient(90deg, #F7F5EE 0%, rgba(247, 245, 238, 0) 100%);
+        }
+        .partner-marquee-viewport::after {
+            right: 0;
+            background: linear-gradient(270deg, #F7F5EE 0%, rgba(247, 245, 238, 0) 100%);
+        }
+        .partner-marquee-track {
+            display: flex;
+            align-items: center;
+            width: max-content;
+            animation: partnerMarqueeScroll 32s linear infinite;
+            will-change: transform;
+        }
+        .partner-marquee-viewport:hover .partner-marquee-track {
+            animation-play-state: paused;
+        }
+        .partner-marquee-group {
+            display: flex;
+            align-items: center;
+            gap: 48px;
+            padding-right: 48px;
+            flex-shrink: 0;
+        }
+        .partner-logo-img {
+            height: 36px;
+            width: auto;
+            object-fit: contain;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+        .partner-logo-img:hover {
+            transform: scale(1.06);
+        }
+        @media (min-width: 640px) {
+            .partner-marquee-group {
+                gap: 60px;
+                padding-right: 60px;
+            }
+            .partner-logo-img {
+                height: 50px;
+            }
+        }
+        @keyframes partnerMarqueeScroll {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-olivegold-400 selection:text-forest-950">
@@ -327,6 +397,59 @@
                             </iframe>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3B. PARTNERS & COLLABORATORS (INFINITE LOGO MARQUEE) -->
+    <section id="partners" class="relative py-16 sm:py-20 bg-forest-900 border-t border-olivegold-400/15">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-10">
+            <span class="inline-block text-xs font-bold uppercase tracking-[0.22em] text-olivegold-400 mb-3">
+                PARTNERS &amp; COLLABORATORS
+            </span>
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl text-white tracking-tight mb-3">
+                Supported by Partners &amp; Collaborators
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                Cross-institutional collaboration for the protection and restoration of Pulang Pisau peatlands
+            </p>
+        </div>
+
+        <!-- Infinite Marquee Ribbon (Hover to Pause, Edge Fade Gradient) -->
+        <div class="partner-marquee-viewport py-6 sm:py-7" aria-label="Partners and Collaborators Logos">
+            <div class="partner-marquee-track">
+                <!--
+                    PANDUAN LOGO MITRA (Set 1):
+                    Untuk menambah, menghapus, atau mengganti logo PNG, cukup ubah daftar <img> di bawah ini
+                    menggunakan path "assets/logos/nama-file.png" dan samakan dengan salinannya di Set 2
+                    agar loop animasi berjalan mulus tanpa loncatan.
+                -->
+                <div class="partner-marquee-group">
+                    <img src="assets/logos/01-indonesia.png" alt="Indonesia" class="partner-logo-img rounded-sm border border-slate-200" loading="lazy" />
+                    <img src="assets/logos/02-asean-geospatial-challenge.png" alt="ASEAN Geospatial Challenge" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/03-big.png" alt="Badan Informasi Geospasial" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/04-sla.png" alt="Singapore Land Authority" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/05-asean.png" alt="ASEAN" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/06-ipb-prestasi.png" alt="IPB Prestasi" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/07-osc-ipb.png" alt="IPB Outstanding Student College" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/08-ipb-university.png" alt="IPB University" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/09-wakaf-ipb.png" alt="Wakaf IPB University" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/10-hutan-wakaf-bogor.png" alt="Hutan Wakaf Bogor" class="partner-logo-img" loading="lazy" />
+                </div>
+
+                <!-- Duplikasi Set 2 (harus sama persis dengan Set 1 agar loop marquee 2x mulus) -->
+                <div class="partner-marquee-group" aria-hidden="true">
+                    <img src="assets/logos/01-indonesia.png" alt="" class="partner-logo-img rounded-sm border border-slate-200" loading="lazy" />
+                    <img src="assets/logos/02-asean-geospatial-challenge.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/03-big.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/04-sla.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/05-asean.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/06-ipb-prestasi.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/07-osc-ipb.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/08-ipb-university.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/09-wakaf-ipb.png" alt="" class="partner-logo-img" loading="lazy" />
+                    <img src="assets/logos/10-hutan-wakaf-bogor.png" alt="" class="partner-logo-img" loading="lazy" />
                 </div>
             </div>
         </div>

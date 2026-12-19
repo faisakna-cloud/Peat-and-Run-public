@@ -60,8 +60,13 @@ def test_landing_and_map_routes():
     assert "Protect Before the Flames." in res_home.text
     assert "How Our Idea Works" in res_home.text
     assert "P-B_kSnBH1E" in res_home.text
+    assert "PARTNERS &amp; COLLABORATORS" in res_home.text
+    assert "partnerMarqueeScroll" in res_home.text
+    assert "assets/logos/08-ipb-university.png" in res_home.text
     assert "map.html" in res_home.text
-    assert "Badan Informasi Geospasial" not in res_home.text
+    assert client.get("/assets/logos/08-ipb-university.png").status_code == 200
+    assert "Badan Informasi Geospasial" in res_home.text
+    assert "Diktisaintek Berdampak" not in res_home.text
     assert "Monitoring Grids" not in res_home.text
     assert "IPB University" in res_home.text
 
