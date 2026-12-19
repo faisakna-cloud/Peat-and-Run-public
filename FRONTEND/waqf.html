@@ -66,9 +66,29 @@
         input[type="range"] {
             accent-color: #166534;
         }
+        #print-summary-only {
+            display: none;
+        }
+        @page {
+            size: A4;
+            margin: 14mm;
+        }
         @media print {
-            header, .no-print { display: none !important; }
-            body { background: #ffffff; }
+            html, body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            body > *:not(#print-summary-only) {
+                display: none !important;
+            }
+            #print-summary-only {
+                display: block !important;
+                width: 100%;
+            }
         }
     </style>
 </head>
@@ -354,9 +374,9 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- LEFT: 4-STEP INTERACTIVE WIZARD (8 COLS) -->
-                <div class="lg:col-span-8 sim-frame rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="space-y-8">
+                <!-- FULL-WIDTH: 4-STEP INTERACTIVE WIZARD -->
+                <div class="sim-frame rounded-2xl p-5 sm:p-7 shadow-sm">
                     <!-- Simulator App Window Header -->
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
                         <div class="flex items-center gap-2.5">
@@ -372,10 +392,10 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                 Connecting API...
                             </span>
-                            <button type="button" onclick="window.print()" class="no-print px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
+                            <button type="button" onclick="printSummarySheet()" class="no-print px-3 py-1 rounded-full border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold transition">
                                 🖨️ Print Summary Sheet
                             </button>
-                            <a href="map.html" class="no-print px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
+                            <a href="map.html" class="no-print px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
                                 Back to Map
                             </a>
                         </div>
@@ -733,48 +753,72 @@
                     </div>
                 </div>
 
-                <!-- RIGHT: MATHEMATICAL FORMULAS SIDEBAR (4 COLS) -->
-                <div class="lg:col-span-4 space-y-6 lg:pl-2">
-                    <div class="relative pl-12">
-                        <span class="absolute left-0 top-0 w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow">01</span>
-                        <div class="absolute left-4 top-10 bottom-[-28px] w-px bg-emerald-300"></div>
-                        <h3 class="font-display font-extrabold text-base uppercase tracking-wide text-forest-900">
-                            Financing Assumptions
-                        </h3>
-                        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                            Waqf principal (<span class="font-mono font-semibold text-slate-800">P</span>), net return (<span class="font-mono font-semibold text-slate-800">r</span>), and program allocation share (<span class="font-mono font-semibold text-slate-800">&alpha;</span>).
-                        </p>
-                    </div>
-
-                    <div class="relative pl-12">
-                        <span class="absolute left-0 top-0 w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow">02</span>
-                        <div class="absolute left-4 top-10 bottom-[-28px] w-px bg-emerald-300"></div>
-                        <h3 class="font-display font-extrabold text-base uppercase tracking-wide text-forest-900">
-                            Annual Waqf Benefits
-                        </h3>
-                        <div class="mt-2 font-display font-extrabold text-2xl sm:text-3xl text-forest-800 tracking-tight">
-                            W = P &times; r &times; &alpha;
+                <!-- BOTTOM: MATHEMATICAL FORMULAS HORIZONTAL 3-COLUMN GRID -->
+                <div id="formulasSection" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Formula 01 -->
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/35 p-6 flex flex-col justify-between shadow-sm">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow shrink-0">01</span>
+                                    <h3 class="font-display font-extrabold text-sm uppercase tracking-wide text-forest-900">
+                                        Financing Assumptions
+                                    </h3>
+                                </div>
+                                <p class="text-sm text-slate-600 leading-relaxed">
+                                    Waqf principal (<span class="font-mono font-semibold text-slate-800">P</span>), net return (<span class="font-mono font-semibold text-slate-800">r</span>), and program allocation share (<span class="font-mono font-semibold text-slate-800">&alpha;</span>).
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-emerald-200/70 text-[11px] font-medium text-forest-700">
+                                Base Portfolio Inputs
+                            </div>
                         </div>
-                        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                            Estimated annual benefits available for eligible prevention activities.
-                        </p>
-                    </div>
 
-                    <div class="relative pl-12">
-                        <span class="absolute left-0 top-0 w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow">03</span>
-                        <h3 class="font-display font-extrabold text-base uppercase tracking-wide text-forest-900">
-                            Financing Gap
-                        </h3>
-                        <div class="mt-2 font-display font-extrabold text-2xl sm:text-3xl text-forest-800 tracking-tight">
-                            G = max(0, C &minus; W &minus; F)
+                        <!-- Formula 02 -->
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/35 p-6 flex flex-col justify-between shadow-sm">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow shrink-0">02</span>
+                                    <h3 class="font-display font-extrabold text-sm uppercase tracking-wide text-forest-900">
+                                        Annual Waqf Benefits
+                                    </h3>
+                                </div>
+                                <div class="font-display font-extrabold text-2xl sm:text-3xl text-forest-800 tracking-tight mb-2">
+                                    W = P &times; r &times; &alpha;
+                                </div>
+                                <p class="text-sm text-slate-600 leading-relaxed">
+                                    Estimated annual benefits available for eligible prevention activities.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-emerald-200/70 text-[11px] font-medium text-forest-700">
+                                Principal P Remains Intact
+                            </div>
                         </div>
-                        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                            <span class="font-mono font-semibold text-slate-800">C</span> = estimated program cost; <span class="font-mono font-semibold text-slate-800">F</span> = supplementary funding.
-                        </p>
+
+                        <!-- Formula 03 -->
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/35 p-6 flex flex-col justify-between shadow-sm">
+                            <div>
+                                <div class="flex items-center gap-3 mb-3">
+                                    <span class="w-9 h-9 rounded-full bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center shadow shrink-0">03</span>
+                                    <h3 class="font-display font-extrabold text-sm uppercase tracking-wide text-forest-900">
+                                        Financing Gap
+                                    </h3>
+                                </div>
+                                <div class="font-display font-extrabold text-2xl sm:text-3xl text-forest-800 tracking-tight mb-2">
+                                    G = max(0, C &minus; W &minus; F)
+                                </div>
+                                <p class="text-sm text-slate-600 leading-relaxed">
+                                    <span class="font-mono font-semibold text-slate-800">C</span> = estimated program cost; <span class="font-mono font-semibold text-slate-800">F</span> = supplementary funding.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-emerald-200/70 text-[11px] font-medium text-forest-700">
+                                Annual Deficit / Co-Funding Target
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="rounded-xl bg-emerald-50/90 border border-emerald-200 p-4 text-xs text-slate-600 space-y-1.5">
-                        <p class="font-display font-bold text-forest-800">
+                    <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs text-slate-600">
+                        <p class="font-display font-bold text-forest-800 text-sm">
                             Exploring how long-term Islamic social finance could complement geospatially informed fire prevention.
                         </p>
                         <p class="text-[11px] text-slate-500">
@@ -782,6 +826,141 @@
                         </p>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DEDICATED A4 PRINT-ONLY SUMMARY REPORT -->
+    <section id="print-summary-only" aria-hidden="true">
+        <div class="max-w-3xl mx-auto text-slate-900 font-sans">
+            <!-- 1. Report Header -->
+            <div class="flex items-center justify-between border-b-2 border-forest-700 pb-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 10H66C92 10 108 26 108 54C108 88 81 112 60 126C36 112 12 88 12 54V10Z" fill="#0E3224"/>
+                        <path d="M21 19H65C85 19 98 31 98 54C98 81 76 102 60 114C41 102 21 81 21 54V19Z" fill="#FFFFFF"/>
+                        <path d="M23 64C34 59 46 61 58 66C71 71 84 71 96 65V78C84 85 71 84 58 79C46 74 34 73 23 78V64Z" fill="#6E4223"/>
+                        <path d="M25 81C36 77 48 79 59 83C71 88 82 88 94 82C89 95 75 106 60 114C45 105 31 94 25 81Z" fill="#1B7A96"/>
+                    </svg>
+                    <div>
+                        <h1 class="font-display font-extrabold text-xl text-forest-900">PeatGuard &mdash; Waqf Financing Simulation Summary</h1>
+                        <p class="text-xs text-slate-600">Hydrology-Based Geospatial Decision Support &bull; Pulang Pisau Peatland, Central Kalimantan</p>
+                    </div>
+                </div>
+                <div class="text-right text-xs">
+                    <div class="text-slate-500">Reference Date</div>
+                    <div id="printRefDate" class="font-mono font-bold text-slate-900">2026-12-19</div>
+                </div>
+            </div>
+
+            <!-- 2. Location & Hydrological Conditions -->
+            <div class="mb-5">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-forest-700 mb-2">1. Target Location &amp; Hydrological Status</h2>
+                <div class="grid grid-cols-4 gap-2.5">
+                    <div class="border border-slate-300 rounded-lg p-2.5">
+                        <div class="text-[10px] text-slate-500">Monitoring Grid ID</div>
+                        <div id="printGridId" class="font-mono font-bold text-xs text-slate-900 mt-0.5">113.55_-2.80</div>
+                    </div>
+                    <div class="border border-slate-300 rounded-lg p-2.5">
+                        <div class="text-[10px] text-slate-500">Peatland Class</div>
+                        <div id="printPeatClass" class="font-bold text-xs text-slate-900 mt-0.5">DF</div>
+                    </div>
+                    <div class="border border-slate-300 rounded-lg p-2.5">
+                        <div class="text-[10px] text-slate-500">Daily TMAT</div>
+                        <div id="printTmat" class="font-mono font-bold text-xs text-slate-900 mt-0.5">-0.32 m</div>
+                    </div>
+                    <div class="border border-slate-300 rounded-lg p-2.5">
+                        <div class="text-[10px] text-slate-500">Fire Index (PFVI)</div>
+                        <div id="printPfvi" class="font-bold text-xs text-slate-900 mt-0.5">61.0 (Low)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Financing Assumptions & Instrument -->
+            <div class="mb-5">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-forest-700 mb-2">2. Selected Instrument &amp; Financing Assumptions</h2>
+                <table class="w-full text-xs border border-slate-300 border-collapse">
+                    <tbody>
+                        <tr class="border-b border-slate-200 bg-slate-50">
+                            <td class="px-3 py-1.5 font-semibold text-slate-700 w-1/3">Waqf Portfolio Instrument</td>
+                            <td id="printInstrument" class="px-3 py-1.5 font-bold text-slate-900">Custom / Free</td>
+                            <td class="px-3 py-1.5 font-semibold text-slate-700 w-1/4">Cluster Coverage</td>
+                            <td id="printCluster" class="px-3 py-1.5 font-mono font-bold text-slate-900">1 Grid</td>
+                        </tr>
+                        <tr class="border-b border-slate-200">
+                            <td class="px-3 py-1.5 text-slate-600">Cash Waqf Principal (P)</td>
+                            <td id="printPrincipal" class="px-3 py-1.5 font-mono font-bold text-slate-900">Rp 100.000.000</td>
+                            <td class="px-3 py-1.5 text-slate-600">Net Annual Return (r)</td>
+                            <td id="printReturn" class="px-3 py-1.5 font-mono font-bold text-slate-900">5.0% / yr</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-1.5 text-slate-600">Program Allocation Share (&alpha;)</td>
+                            <td id="printShare" class="px-3 py-1.5 font-mono font-bold text-slate-900">60%</td>
+                            <td class="px-3 py-1.5 text-slate-600">Supplementary Funding (F)</td>
+                            <td id="printGrant" class="px-3 py-1.5 font-mono font-bold text-slate-900">Rp 0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 4. Selected Interventions & Estimated Cost -->
+            <div class="mb-5">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-forest-700 mb-2">3. Selected Prevention Activities &amp; Cost Breakdown (C)</h2>
+                <table class="w-full text-xs border border-slate-300 border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-300 text-left">
+                            <th class="px-3 py-1.5 font-bold text-slate-800">Intervention Activity</th>
+                            <th class="px-3 py-1.5 font-bold text-slate-800 text-right">Unit Cost / Grid</th>
+                            <th class="px-3 py-1.5 font-bold text-slate-800 text-right">Scale</th>
+                            <th class="px-3 py-1.5 font-bold text-slate-800 text-right">Annual Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="printActivitiesBody"></tbody>
+                    <tfoot>
+                        <tr class="bg-slate-50 border-t border-slate-300 font-bold">
+                            <td colspan="3" class="px-3 py-2 text-slate-800">Total Estimated Program Cost (C)</td>
+                            <td id="printTotalCost" class="px-3 py-2 font-mono text-right text-slate-900">Rp 35.500.000</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- 5. Funding Overview Summary Table -->
+            <div class="mb-5">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-forest-700 mb-2">4. Annual Funding Overview &amp; Multi-Year Projection</h2>
+                <table class="w-full text-xs border border-slate-300 border-collapse">
+                    <tbody>
+                        <tr class="border-b border-slate-200">
+                            <td class="px-3 py-2 text-slate-700">Program Cost (C)</td>
+                            <td id="printOutCost" class="px-3 py-2 font-mono font-bold text-right text-slate-900">Rp 35.500.000</td>
+                        </tr>
+                        <tr class="border-b border-slate-200 bg-emerald-50/60">
+                            <td class="px-3 py-2 text-forest-800 font-semibold">Available Annual Waqf Returns (W = P &times; r &times; &alpha;)</td>
+                            <td id="printOutWaqf" class="px-3 py-2 font-mono font-bold text-right text-forest-700">Rp 3.000.000</td>
+                        </tr>
+                        <tr class="border-b border-slate-200">
+                            <td class="px-3 py-2 text-slate-700">Supplementary Funding / CSR / Grants (F)</td>
+                            <td id="printOutGrant" class="px-3 py-2 font-mono font-bold text-right text-slate-900">Rp 0</td>
+                        </tr>
+                        <tr class="border-b border-slate-300 bg-slate-50">
+                            <td class="px-3 py-2 font-bold text-slate-900">Financing Gap (G = max(0, C &minus; W &minus; F))</td>
+                            <td id="printOutGap" class="px-3 py-2 font-mono font-extrabold text-right text-rose-700">Rp 32.500.000</td>
+                        </tr>
+                        <tr>
+                            <td class="px-3 py-2 text-slate-600">Annual Coverage Ratio &amp; Multi-Year Cumulative Waqf Returns</td>
+                            <td id="printMultiYear" class="px-3 py-2 font-mono text-right text-slate-800">0% | 5-Yr: Rp 15M | 10-Yr: Rp 30M</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="mt-2 text-[11px] font-semibold text-forest-800">
+                    Preserved Waqf Principal Guarantee: Principal P remains 100% intact across periods; only net distributable returns support operations.
+                </p>
+            </div>
+
+            <!-- 6. Disclaimer Footer -->
+            <div class="pt-3 border-t border-slate-300 text-[10px] text-slate-500 flex items-center justify-between">
+                <span>Conceptual simulation only. No actual waqf collection, investment returns, or institutional partnership.</span>
+                <span>PeatGuard &bull; Team Peat and Run</span>
             </div>
         </div>
     </section>
@@ -821,9 +1000,17 @@
         };
 
         let currentStep = 3;
+        let selectedInstrumentLabel = 'Custom / Free';
         let tmatByGrid = {};
         let pfviByGrid = {};
         let gridsList = [];
+
+        const INSTRUMENT_LABELS = {
+            cwls: 'CWLS (SWR006)',
+            deposito: 'Sharia Deposit',
+            agroforestri: 'Real Agroforestry',
+            custom: 'Custom / Free',
+        };
 
         const fmtRp = (v) => `Rp ${Math.round(v).toLocaleString('id-ID')}`;
 
@@ -880,10 +1067,13 @@
             if (btnEl) {
                 btnEl.className = 'inst-btn text-left p-2 rounded-lg border-2 border-emerald-500 bg-emerald-50 text-[11px] transition';
             }
+            selectedInstrumentLabel = INSTRUMENT_LABELS[key] || 'Custom / Free';
             if (INSTRUMENTS[key]) {
                 document.getElementById('waqfReturnRate').value = INSTRUMENTS[key].r;
                 document.getElementById('waqfProgramShare').value = INSTRUMENTS[key].alpha;
                 recalculate();
+            } else {
+                updatePrintSummary();
             }
         }
 
@@ -929,6 +1119,73 @@
             document.getElementById('simMetricsBadge').textContent = `TMAT: ${tmatTxt} \u2022 PFVI: ${pfviTxt}`;
             document.getElementById('step1Tmat').textContent = tmatTxt;
             document.getElementById('step1Pfvi').textContent = pfviTxt;
+            updatePrintSummary();
+        }
+
+        function updatePrintSummary() {
+            const gid = document.getElementById('simGridSelect')?.value || '113.55_-2.80';
+            const dateStr = document.getElementById('simDateInput')?.value || '2026-12-19';
+            const tRow = tmatByGrid[gid];
+            const pVal = pfviByGrid[gid];
+            const badge = getPfviBadge(pVal);
+            const gridMeta = gridsList.find((g) => g.grid_id === gid);
+            const peatClass = tRow?.kelas_gambut || gridMeta?.kelas || 'DF';
+
+            const cluster = parseInt(document.getElementById('clusterCount')?.value, 10) || 1;
+            const P = parseFloat(document.getElementById('waqfPrincipal')?.value) || 0;
+            const rPct = parseFloat(document.getElementById('waqfReturnRate')?.value) || 0;
+            const alphaPct = parseFloat(document.getElementById('waqfProgramShare')?.value) || 0;
+            const F = parseFloat(document.getElementById('externalGrant')?.value) || 0;
+
+            let unitCost = 0;
+            const rowsHtml = [];
+            document.querySelectorAll('.activity-check:checked').forEach((cb) => {
+                const name = cb.dataset.name || 'Activity';
+                const cost = parseFloat(cb.dataset.cost) || 0;
+                unitCost += cost;
+                rowsHtml.push(`
+                    <tr class="border-b border-slate-200">
+                        <td class="px-3 py-1.5 text-slate-800">${name}</td>
+                        <td class="px-3 py-1.5 font-mono text-right text-slate-700">${fmtRp(cost)}</td>
+                        <td class="px-3 py-1.5 font-mono text-right text-slate-700">${cluster}x</td>
+                        <td class="px-3 py-1.5 font-mono font-semibold text-right text-slate-900">${fmtRp(cost * cluster)}</td>
+                    </tr>
+                `);
+            });
+            if (rowsHtml.length === 0) {
+                rowsHtml.push(`<tr><td colspan="4" class="px-3 py-2 text-center text-slate-500">No activities selected.</td></tr>`);
+            }
+
+            const C = unitCost * cluster;
+            const W = P * (rPct / 100.0) * (alphaPct / 100.0);
+            const G = Math.max(0, C - W - F);
+            const covPct = C > 0 ? Math.min(100, Math.round(((W + F) / C) * 100)) : 100;
+
+            document.getElementById('printRefDate').textContent = dateStr;
+            document.getElementById('printGridId').textContent = gid;
+            document.getElementById('printPeatClass').textContent = peatClass;
+            document.getElementById('printTmat').textContent = tRow ? `${Number(tRow.tmat).toFixed(2)} m` : '-0.32 m';
+            document.getElementById('printPfvi').textContent = pVal !== undefined ? `${Number(pVal).toFixed(1)} (${badge.label})` : 'N/A';
+
+            document.getElementById('printInstrument').textContent = selectedInstrumentLabel;
+            document.getElementById('printCluster').textContent = `${cluster} ${cluster > 1 ? 'Grids' : 'Grid'}`;
+            document.getElementById('printPrincipal').textContent = fmtRp(P);
+            document.getElementById('printReturn').textContent = `${rPct.toFixed(2).replace(/\.00$/, '.0')}% / yr`;
+            document.getElementById('printShare').textContent = `${alphaPct}%`;
+            document.getElementById('printGrant').textContent = fmtRp(F);
+
+            document.getElementById('printActivitiesBody').innerHTML = rowsHtml.join('');
+            document.getElementById('printTotalCost').textContent = fmtRp(C);
+            document.getElementById('printOutCost').textContent = fmtRp(C);
+            document.getElementById('printOutWaqf').textContent = fmtRp(W);
+            document.getElementById('printOutGrant').textContent = fmtRp(F);
+            document.getElementById('printOutGap').textContent = G === 0 ? 'Rp 0 (Fully Funded)' : fmtRp(G);
+            document.getElementById('printMultiYear').textContent = `${covPct}% | 5-Yr: ${fmtRp(W * 5)} | 10-Yr: ${fmtRp(W * 10)}`;
+        }
+
+        function printSummarySheet() {
+            updatePrintSummary();
+            window.print();
         }
 
         function recalculate() {
@@ -989,6 +1246,8 @@
                 G === 0
                     ? `Sustainable financing! Selected programs (${selectedNames.join(', ') || 'None'}) across ${cluster} grid(s) are fully funded while keeping ${fmtRp(P)} principal intact.`
                     : `Currently ${fmtRp(W)}/year is available from waqf returns (${covPct}% of cost). Additional ${fmtRp(G)}/year from CSR/grants or higher waqf principal is needed.`;
+
+            updatePrintSummary();
         }
 
         async function loadDateData(dateStr) {

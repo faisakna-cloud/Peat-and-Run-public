@@ -93,6 +93,10 @@ def test_landing_and_map_routes():
     assert "Productive Cash Waqf" in res_waqf.text
     assert "W = P" in res_waqf.text
     assert "G = max(0, C" in res_waqf.text
+    assert "md:grid-cols-3" in res_waqf.text
+    assert "print-summary-only" in res_waqf.text
+    assert "@page" in res_waqf.text
+    assert "printSummarySheet" in res_waqf.text
 
     res_range = client.get("/api/data-range")
     assert res_range.status_code == 200
