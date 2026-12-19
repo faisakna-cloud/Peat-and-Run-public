@@ -62,6 +62,11 @@ def test_landing_and_map_routes():
     res_map = client.get("/map.html")
     assert res_map.status_code == 200
     assert "leaflet" in res_map.text.lower()
+    assert 'href="/"' in res_map.text
+    assert "toggleMapFeaturesMenu" in res_map.text
+    assert "toggleBasemapMenu" in res_map.text
+    assert "toggleContourMode" not in res_map.text
+    assert "toggleRoadsOverlay" not in res_map.text
 
     res_range = client.get("/api/data-range")
     assert res_range.status_code == 200

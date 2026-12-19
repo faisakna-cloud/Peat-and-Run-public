@@ -4,15 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAWAT GAMBUT / PeatGuard — GDSS, Akses Jalan & Waqf Financing Simulator</title>
+    <title>PeatGuard — GDSS Hidrologi Gambut & Waqf Financing Simulator</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Leaflet CSS & JS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Leaflet Heatmap untuk Mode Kontur Halus -->
-    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -69,36 +67,43 @@
 
     <!-- 2. TOP-LEFT FLOATING GOOGLE MAPS CARD -->
     <div class="fixed top-3 left-3 z-30 flex flex-col gap-2 w-80 md:w-96 pointer-events-auto">
-        <!-- Search Box Bar -->
+        <!-- Search Box Bar with Back to Home Icon -->
         <div class="gmap-card p-2 flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+            <a href="/" title="Kembali ke Beranda (Landing Page)"
+                class="w-8 h-8 rounded-full bg-emerald-900 hover:bg-emerald-800 text-amber-200 flex items-center justify-center shrink-0 transition shadow-sm"
+                aria-label="Kembali ke Home">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </a>
+            <div class="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold text-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
             </div>
             <input type="text" id="searchInput" placeholder="Cari Grid ID / Lokasi di Pulang Pisau..."
-                class="flex-1 bg-transparent text-xs text-slate-800 font-medium focus:outline-none placeholder-slate-400"
+                class="flex-1 min-w-0 bg-transparent text-xs text-slate-800 font-medium focus:outline-none placeholder-slate-400"
                 onkeydown="if(event.key==='Enter') searchGrid(this.value)">
-            <button onclick="searchGrid(document.getElementById('searchInput').value)" class="text-xs text-blue-600 hover:text-blue-700 font-semibold px-2 py-1">
+            <button onclick="searchGrid(document.getElementById('searchInput').value)" class="text-xs text-blue-600 hover:text-blue-700 font-semibold px-1.5 py-1 shrink-0">
                 Cari
             </button>
             <div class="h-4 w-px bg-slate-300"></div>
-            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="text-slate-400 hover:text-slate-600 p-1">
+            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
                 <svg id="chevronIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
             </button>
         </div>
 
-        <!-- Google Maps Location & Overview Card (Image 1 Style) -->
+        <!-- Google Maps Location & Overview Card -->
         <div id="infoCard" class="gmap-card overflow-hidden transition-all duration-300">
             <!-- Blue Top Banner -->
             <div class="bg-gradient-to-r from-blue-600 to-sky-600 p-3.5 text-white">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <div class="flex items-center gap-1.5">
                         <a href="/" title="Kembali ke Beranda PeatGuard"
-                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/50 hover:bg-emerald-950/80 text-amber-200 border border-white/25 transition">
-                            ← Home
+                            class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/50 hover:bg-emerald-950/80 text-amber-200 border border-white/25 transition inline-flex items-center gap-1">
+                            <span>🏠 Home</span>
                         </a>
                         <span class="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white">
                             PeatGuard Map
@@ -121,16 +126,16 @@
                 </div>
             </div>
 
-            <!-- Action Buttons (Directions, Fire Priority, Contour, Waqf) -->
-            <div class="p-3 grid grid-cols-4 gap-1.5 border-b border-slate-100 text-center">
-                <button onclick="toggleRoadsOverlay()" id="btnActionRoad" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
-                    <div class="w-9 h-9 rounded-full bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center mb-1 transition">
+            <!-- Action Buttons (Home, Fire Priority, Waqf) -->
+            <div class="p-3 grid grid-cols-3 gap-2 border-b border-slate-100 text-center">
+                <a href="/" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
+                    <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white flex items-center justify-center mb-1 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                         </svg>
                     </div>
-                    <span class="text-[10px] font-medium text-slate-600">Akses Jalan</span>
-                </button>
+                    <span class="text-[10px] font-medium text-slate-600">Beranda</span>
+                </a>
 
                 <button onclick="toggleRescuePriority()" id="btnActionPriority" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
                     <div class="w-9 h-9 rounded-full bg-rose-50 text-rose-600 group-hover:bg-rose-600 group-hover:text-white flex items-center justify-center mb-1 transition">
@@ -139,15 +144,6 @@
                         </svg>
                     </div>
                     <span class="text-[10px] font-medium text-slate-600">Tolong Cepat</span>
-                </button>
-
-                <button onclick="toggleContourMode()" id="btnActionContour" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
-                    <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center mb-1 transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/>
-                        </svg>
-                    </div>
-                    <span class="text-[10px] font-medium text-slate-600">Kontur Halus</span>
                 </button>
 
                 <button onclick="toggleDrawer('rightDrawer')" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
@@ -160,7 +156,7 @@
                 </button>
             </div>
 
-            <!-- Detail Grid Terpilih & Analisis Akses Jalan -->
+            <!-- Detail Grid Terpilih -->
             <div class="p-3 text-xs space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
@@ -192,24 +188,6 @@
                     </div>
                 </div>
 
-                <!-- Emergency Accessibility Card (GDSS Prioritas Penyelamatan) -->
-                <div id="rescuePriorityBox" class="bg-amber-50/80 border border-amber-200/80 p-2.5 rounded-xl text-[11px] space-y-1">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-amber-900 flex items-center gap-1">
-                            <span>🚒 Aksesibilitas Evakuasi Api:</span>
-                        </span>
-                        <span id="badgeRoadDist" class="px-2 py-0.5 rounded-full font-mono font-bold text-[10px] bg-amber-200 text-amber-900">
-                            ~3.2 km
-                        </span>
-                    </div>
-                    <div id="txtPriorityCategory" class="font-semibold text-amber-800">
-                        Prioritas 1: Respon Cepat Darat (< 5 km)
-                    </div>
-                    <p id="txtPriorityAdvice" class="text-[10px] text-amber-700 leading-tight">
-                        Akses jalan sangat dekat. Truk tangki damkar & MPA darat dapat tiba dalam < 30 menit dari Jl. Trans Kalimantan / Poros Maliku.
-                    </p>
-                </div>
-
                 <div class="flex items-center justify-between pt-1">
                     <button onclick="toggleDrawer('leftDrawer')" class="w-full py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
                         <span>📊 Buka Simulasi Hidrologi Grid</span>
@@ -219,54 +197,57 @@
         </div>
     </div>
 
-    <!-- 3. TOP CATEGORY PILL BAR (GOOGLE MAPS STYLE CHIPS) -->
-    <div class="fixed top-3 left-84 md:left-[412px] right-3 z-20 overflow-x-auto flex items-center gap-2 pb-1 pointer-events-auto">
-        <!-- Layer Utama TMAT / PFVI -->
-        <button onclick="switchLayer('tmat')" id="btn-tmat" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
-            <span>💧 TMAT (Muka Air)</span>
-        </button>
-        <button onclick="switchLayer('pfvi')" id="btn-pfvi" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>🔥 PFVI (0–300)</span>
-        </button>
+    <!-- 3. COLLAPSIBLE TOP MAP FEATURE CONTROLS -->
+    <div class="fixed top-[72px] right-3 left-3 md:top-3 md:left-[412px] md:right-3 z-20 flex flex-col items-end md:items-start gap-2 pointer-events-none">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleMapFeaturesMenu()" id="btnToggleFeatures"
+                class="gmap-pill px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-2 text-slate-800">
+                <span>🎛️ Fitur Peta</span>
+                <span id="mapFeatureSummary" class="text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">TMAT • 2019-05-10</span>
+                <svg id="featuresChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+        </div>
 
-        <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
+        <div id="mapFeaturesMenu" class="hidden w-full overflow-x-auto flex flex-wrap items-center gap-2 pb-1 pointer-events-auto">
+            <!-- Layer Utama TMAT / PFVI -->
+            <button onclick="switchLayer('tmat')" id="btn-tmat" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <span>💧 TMAT (Muka Air)</span>
+            </button>
+            <button onclick="switchLayer('pfvi')" id="btn-pfvi" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+                <span>🔥 PFVI (0–300)</span>
+            </button>
 
-        <!-- Mode Kontur Halus vs Kotak Grid -->
-        <button onclick="toggleContourMode()" id="btn-contour-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>〰️ Mode Kontur</span>
-        </button>
+            <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
 
-        <!-- Layer Jalan & Akses Evakuasi -->
-        <button onclick="toggleRoadsOverlay()" id="btn-roads-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>🛣️ Jaringan Jalan PU</span>
-        </button>
+            <!-- Batas Resmi Kabupaten Pulang Pisau -->
+            <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
+                <span>🗺️ Batas Pulang Pisau</span>
+            </button>
 
-        <!-- Batas Resmi Kabupaten Pulang Pisau -->
-        <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-            <span>🗺️ Batas Pulang Pisau</span>
-        </button>
+            <!-- Prioritas Tolong Cepat Filter -->
+            <button onclick="toggleRescuePriority()" id="btn-priority-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-rose-700 bg-rose-50 border-rose-200">
+                <span>🎯 Prioritas Tolong Cepat</span>
+            </button>
 
-        <!-- Prioritas Tolong Cepat Filter -->
-        <button onclick="toggleRescuePriority()" id="btn-priority-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-rose-700 bg-rose-50 border-rose-200">
-            <span>🎯 Prioritas Tolong Cepat</span>
-        </button>
-
-        <!-- Date Picker Pill -->
-        <div class="gmap-pill px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-slate-700">
-            <span class="text-slate-400">📅</span>
-            <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01"
-                onchange="loadSpatialData()" class="bg-transparent text-xs text-slate-800 font-semibold focus:outline-none cursor-pointer">
+            <!-- Date Picker Pill -->
+            <div class="gmap-pill px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-slate-700">
+                <span class="text-slate-400">📅</span>
+                <input type="date" id="datePicker" value="2019-05-10" min="2001-01-01"
+                    onchange="loadSpatialData()" class="bg-transparent text-xs text-slate-800 font-semibold focus:outline-none cursor-pointer">
+            </div>
         </div>
     </div>
 
-    <!-- 4. BOTTOM-LEFT BASEMAP SWITCHER (GEOSPECTRA / GOOGLE MAPS STYLE) -->
-    <div class="fixed bottom-6 left-3 z-30 pointer-events-auto">
-        <div class="gmap-card p-1.5 flex flex-wrap items-center gap-1">
-            <button onclick="switchBasemap('osm')" id="btn-bm-osm" title="OpenStreetMap (Seperti Geospectra)"
+    <!-- 4. COLLAPSIBLE BOTTOM-LEFT BASEMAP SWITCHER -->
+    <div class="fixed bottom-6 left-3 z-30 pointer-events-auto flex flex-col items-start gap-2">
+        <div id="basemapMenu" class="hidden gmap-card p-1.5 flex flex-wrap items-center gap-1 max-w-[92vw]">
+            <button onclick="switchBasemap('osm')" id="btn-bm-osm" title="OpenStreetMap"
                 class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1">
                 <span>🗺️ OpenStreetMap</span>
             </button>
-            <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Google Satellite Resolusi Tinggi (Seperti Geospectra)"
+            <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Google Satellite Resolusi Tinggi"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
                 <span>🛰️ Satelit Google</span>
             </button>
@@ -279,6 +260,14 @@
                 <span>🌙 Gelap</span>
             </button>
         </div>
+        <button onclick="toggleBasemapMenu()" id="btnToggleBasemap"
+            class="gmap-card px-3.5 py-2 flex items-center gap-2 text-xs font-semibold text-slate-800 hover:bg-white transition">
+            <span>🗂️ Basemap:</span>
+            <span id="basemapSummary" class="text-blue-600">OpenStreetMap</span>
+            <svg id="basemapChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+            </svg>
+        </button>
     </div>
 
     <!-- 5. PANEL KIRI: SIMULASI HIDROLOGI 1 GRID (DRAWER) -->
@@ -454,15 +443,15 @@
             maxZoom: 19
         });
 
-        // Overlay Jaringan Jalan Global Esri (untuk mode Satelit & Gelap)
-        const roadsOverlayLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Roads &copy; Esri',
-            maxZoom: 19,
-            opacity: 0.85
-        });
-
         let currentBasemap = 'osm';
         osmBasemap.addTo(map);
+
+        const BASEMAP_LABELS = {
+            osm: 'OpenStreetMap',
+            satellite: 'Satelit Google',
+            google: 'Google Maps',
+            dark: 'Gelap'
+        };
 
         function switchBasemap(mode) {
             if (mode === currentBasemap) return;
@@ -470,7 +459,6 @@
             map.removeLayer(satelliteBasemap);
             map.removeLayer(googleBasemap);
             map.removeLayer(darkBasemap);
-            if (map.hasLayer(roadsOverlayLayer)) map.removeLayer(roadsOverlayLayer);
 
             currentBasemap = mode;
             ['btn-bm-osm', 'btn-bm-satellite', 'btn-bm-google', 'btn-bm-dark'].forEach(id => {
@@ -481,74 +469,37 @@
             if (mode === 'satellite') {
                 satelliteBasemap.addTo(map);
                 document.getElementById('btn-bm-satellite').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
-                if (showRoadsOverlay) roadsOverlayLayer.addTo(map);
             } else if (mode === 'google') {
                 googleBasemap.addTo(map);
                 document.getElementById('btn-bm-google').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
             } else if (mode === 'dark') {
                 darkBasemap.addTo(map);
                 document.getElementById('btn-bm-dark').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
-                if (showRoadsOverlay) roadsOverlayLayer.addTo(map);
             } else {
                 osmBasemap.addTo(map);
                 document.getElementById('btn-bm-osm').className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1';
             }
+
+            const summaryEl = document.getElementById('basemapSummary');
+            if (summaryEl) summaryEl.textContent = BASEMAP_LABELS[mode] || 'OpenStreetMap';
 
             renderSpatialVisuals();
         }
 
         // STATE APLIKASI
         let activeBaseLayer = 'tmat'; // 'tmat' atau 'pfvi'
-        let contourMode = false;
-        let showRoadsOverlay = true;
         let showBoundary = true;
         let filterRescuePriority = false;
         let selectedGridId = '113.55_-2.80';
 
         let geojsonData = null;
         let geojsonLayer = null;
-        let heatLayer = null;
         let boundaryLayer = null;
-        let roadsVectorLayer = null;
-        let rescueLineLayer = null;
 
         let currentTmatMap = {};
         let currentPfviMap = {};
         let tmatChartInstance = null;
         let simDebounceTimer = null;
-
-        // DATA ARTERI JALAN PULANG PISAU UNTUK ANALISIS JARAK (Image 2 PU)
-        const PULANG_PISAU_ROADS = [
-            {
-                name: "Jl. Trans Kalimantan (Palangka Raya - Pulang Pisau - Kapuas)",
-                type: "Jalan Nasional",
-                coords: [
-                    [-2.235, 113.840], [-2.285, 113.885], [-2.330, 113.930],
-                    [-2.395, 114.010], [-2.440, 114.105], [-2.482, 114.148],
-                    [-2.550, 114.185], [-2.620, 114.215], [-2.685, 114.225],
-                    [-2.745, 114.250], [-2.760, 114.262], [-2.730, 114.310],
-                    [-2.710, 114.350], [-2.705, 114.390]
-                ]
-            },
-            {
-                name: "Jl. Poros Selatan (Pulang Pisau - Maliku - Pandih Batu - Bahaur)",
-                type: "Jalan Provinsi",
-                coords: [
-                    [-2.760, 114.262], [-2.810, 114.255], [-2.875, 114.252],
-                    [-2.930, 114.248], [-2.990, 114.240], [-3.050, 114.232],
-                    [-3.110, 114.225], [-3.180, 114.220], [-3.230, 114.215],
-                    [-3.290, 114.195], [-3.330, 114.175], [-3.365, 114.160]
-                ]
-            },
-            {
-                name: "Jl. Poros Eks-PLG (Maliku - Sebangau Kuala)",
-                type: "Jalan Poros Kanal",
-                coords: [
-                    [-2.990, 114.240], [-2.990, 114.150], [-2.990, 114.050],
-                    [-2.990, 113.950], [-3.020, 113.880], [-3.070, 113.820]
-                ]
-            }
-        ];
 
         // Skala Warna TMAT & PFVI
         function getTmatColor(val) {
@@ -573,37 +524,6 @@
             if (val <= 150) return 'Sedang';
             if (val <= 225) return 'Tinggi';
             return 'Ekstrem';
-        }
-
-        // Perhitungan Jarak Terdekat ke Koridor Jalan (Haversine Formula)
-        function calculateMinDistanceToRoad(lat, lng) {
-            let minDistanceKm = 999;
-            let nearestPoint = null;
-            let nearestRoadName = "";
-
-            PULANG_PISAU_ROADS.forEach(road => {
-                road.coords.forEach(pt => {
-                    const d = haversineDistance(lat, lng, pt[0], pt[1]);
-                    if (d < minDistanceKm) {
-                        minDistanceKm = d;
-                        nearestPoint = pt;
-                        nearestRoadName = road.name;
-                    }
-                });
-            });
-
-            return { distanceKm: Math.round(minDistanceKm * 10) / 10, nearestPoint, roadName: nearestRoadName };
-        }
-
-        function haversineDistance(lat1, lon1, lat2, lon2) {
-            const R = 6371; // km
-            const dLat = (lat2 - lat1) * Math.PI / 180;
-            const dLon = (lon2 - lon1) * Math.PI / 180;
-            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                      Math.sin(dLon/2) * Math.sin(dLon/2);
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-            return R * c;
         }
 
         async function initApp() {
@@ -645,11 +565,8 @@
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 border border-amber-300/40';
             }
 
-            // Load Batas Resmi Kabupaten Pulang Pisau & Jaringan Jalan
-            await Promise.all([
-                loadBoundary(),
-                loadRoadsVector()
-            ]);
+            // Load Batas Resmi Kabupaten Pulang Pisau
+            await loadBoundary();
 
             await loadSpatialData();
         }
@@ -674,33 +591,6 @@
             } catch (e) {
                 console.log("Boundary layer loaded locally.");
             }
-        }
-
-        // Load Jaringan Jalan Vektor Pulang Pisau (Image 2 PU)
-        async function loadRoadsVector() {
-            try {
-                const res = await fetch(`${API_BASE}/api/roads`);
-                if (res.ok) {
-                    const rData = await res.json();
-                    if (roadsVectorLayer) map.removeLayer(roadsVectorLayer);
-                    roadsVectorLayer = L.geoJSON(rData, {
-                        style: (f) => ({
-                            color: f.properties.color || '#f97316',
-                            weight: f.properties.weight || 3.5,
-                            opacity: 0.9
-                        }),
-                        onEachFeature: (f, l) => {
-                            l.bindTooltip(`
-                                <div class="text-xs font-sans">
-                                    <strong>${f.properties.name}</strong><br>
-                                    <span class="text-slate-500">Tipe: ${f.properties.tipe}</span><br>
-                                    <span class="text-blue-600">Akses: ${f.properties.akses_damkar}</span>
-                                </div>
-                            `);
-                        }
-                    }).addTo(map);
-                }
-            } catch (e) {}
         }
 
         function buildFallbackGeoJSON() {
@@ -729,6 +619,7 @@
         async function loadSpatialData() {
             const date = document.getElementById('datePicker').value;
             document.getElementById('lblDate').textContent = date;
+            updateMapFeatureSummary();
 
             try {
                 const [tmatRes, pfviRes] = await Promise.all([
@@ -760,13 +651,7 @@
         }
 
         function renderSpatialVisuals() {
-            if (contourMode) {
-                if (geojsonLayer) map.removeLayer(geojsonLayer);
-                renderContourHeatmap();
-            } else {
-                if (heatLayer) map.removeLayer(heatLayer);
-                renderGridPolygonLayer();
-            }
+            renderGridPolygonLayer();
         }
 
         // RENDER KOTAK GRID (POLYGON)
@@ -808,81 +693,23 @@
                     const gid = feature.properties.grid_id;
                     const tRow = currentTmatMap[gid];
                     const pVal = currentPfviMap[gid];
-                    const center = layer.getBounds().getCenter();
-                    const access = calculateMinDistanceToRoad(center.lat, center.lng);
 
                     layer.bindTooltip(`
                         <div class="text-xs font-sans">
                             <strong class="text-blue-600">Grid: ${gid}</strong> (${tRow?.kelas_gambut || 'DF'})<br>
                             TMAT: <strong>${tRow ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
-                            PFVI: <strong>${pVal !== undefined ? pVal.toFixed(1) + ' (' + getPfviLabel(pVal) + ')' : 'N/A'}</strong><br>
-                            <span class="text-slate-500">Akses Jalan Terdekat: <strong>${access.distanceKm} km</strong></span>
+                            PFVI: <strong>${pVal !== undefined ? pVal.toFixed(1) + ' (' + getPfviLabel(pVal) + ')' : 'N/A'}</strong>
                         </div>
                     `, { sticky: true });
 
                     layer.on('click', () => {
                         selectedGridId = gid;
-                        drawRescueRoadConnection(center.lat, center.lng, access);
                         renderSpatialVisuals();
                         updateSelectedGridPanel();
                         runGridSimulation();
                     });
                 }
             }).addTo(map);
-        }
-
-        // RENDER KONTUR GRADASI HALUS (CONTINUOUS SURFACE / ISOLINE HEATMAP)
-        function renderContourHeatmap() {
-            if (heatLayer) map.removeLayer(heatLayer);
-
-            const points = [];
-            geojsonData.features.forEach(f => {
-                const gid = f.properties.grid_id;
-                const coords = f.geometry.coordinates[0];
-                let latSum = 0, lonSum = 0;
-                coords.forEach(pt => { lonSum += pt[0]; latSum += pt[1]; });
-                const lat = latSum / coords.length;
-                const lon = lonSum / coords.length;
-
-                let intensity = 0.2;
-                if (activeBaseLayer === 'tmat') {
-                    const tmat = currentTmatMap[gid]?.tmat ?? -0.35;
-                    if (tmat <= -0.55) intensity = 1.0;
-                    else if (tmat <= -0.40) intensity = 0.8;
-                    else if (tmat <= -0.25) intensity = 0.5;
-                    else intensity = 0.15;
-                } else {
-                    const pfvi = currentPfviMap[gid] ?? 50;
-                    intensity = Math.min(1.0, Math.max(0.1, pfvi / 250.0));
-                }
-
-                points.push([lat, lon, intensity]);
-            });
-
-            const gradTmat = { 0.15: '#38bdf8', 0.45: '#f59e0b', 0.75: '#ef4444', 1.0: '#7f1d1d' };
-            const gradPfvi = { 0.15: '#22c55e', 0.45: '#eab308', 0.75: '#f97316', 1.0: '#dc2626' };
-
-            heatLayer = L.heatLayer(points, {
-                radius: 32,
-                blur: 24,
-                maxZoom: 14,
-                max: 1.0,
-                gradient: activeBaseLayer === 'tmat' ? gradTmat : gradPfvi
-            }).addTo(map);
-        }
-
-        // Garis Rute Akses Jalan Darat
-        function drawRescueRoadConnection(gridLat, gridLng, access) {
-            if (rescueLineLayer) map.removeLayer(rescueLineLayer);
-            if (!access || !access.nearestPoint) return;
-
-            rescueLineLayer = L.polyline([[gridLat, gridLng], access.nearestPoint], {
-                color: '#ef4444',
-                weight: 2.5,
-                dashArray: '5, 5'
-            }).addTo(map);
-
-            rescueLineLayer.bindTooltip(`Rute Akses: ${access.distanceKm} km ke ${access.roadName}`, { permanent: true, direction: 'center' });
         }
 
         function updateSelectedGridPanel() {
@@ -895,30 +722,6 @@
             document.getElementById('selectedGridPfvi').textContent = pVal !== undefined ? `${pVal.toFixed(1)} (${getPfviLabel(pVal)})` : '-';
             document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/hr` : '0.0 mm/hr';
             document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/hr` : '-';
-
-            // Hitung Aksesibilitas
-            const parts = selectedGridId.split('_');
-            const gLon = parseFloat(parts[0]);
-            const gLat = parseFloat(parts[1]);
-            const access = calculateMinDistanceToRoad(gLat, gLon);
-
-            document.getElementById('badgeRoadDist').textContent = `~${access.distanceKm} km`;
-            const catEl = document.getElementById('txtPriorityCategory');
-            const advEl = document.getElementById('txtPriorityAdvice');
-
-            if (access.distanceKm <= 5.0) {
-                catEl.textContent = "🚨 Prioritas 1: Respon Cepat Darat (< 5 km)";
-                catEl.className = "font-bold text-rose-700";
-                advEl.textContent = `Sangat dekat dari jalan raya (${access.roadName}). Armada truk tangki pemadam & regu MPA darat dapat tiba dalam < 30 menit.`;
-            } else if (access.distanceKm <= 12.0) {
-                catEl.textContent = "⚠️ Prioritas 2: Respon Jalur Kanal & Pompa Apung (5–12 km)";
-                catEl.className = "font-bold text-amber-700";
-                advEl.textContent = `Akses darat terbatas. Memerlukan perahu kelotok menyusuri kanal eks-PLG membawa mesin pompa jinjing & selang pemancar.`;
-            } else {
-                catEl.textContent = "🚁 Prioritas 3: Pedalaman Kubah Gambut (> 12 km)";
-                catEl.className = "font-bold text-blue-700";
-                advEl.textContent = `Sangat terisolasi dari koridor jalan. Butuh patroli helikopter water bombing dan penutupan pintu sekat kanal preventif.`;
-            }
         }
 
         function searchGrid(query) {
@@ -957,51 +760,51 @@
         }
 
         // TOGGLE FUNCTIONS
+        function updateMapFeatureSummary() {
+            const el = document.getElementById('mapFeatureSummary');
+            const date = document.getElementById('datePicker')?.value || '2019-05-10';
+            if (el) el.textContent = `${activeBaseLayer.toUpperCase()} • ${date}`;
+        }
+
+        function toggleMapFeaturesMenu() {
+            const menu = document.getElementById('mapFeaturesMenu');
+            const icon = document.getElementById('featuresChevron');
+            menu.classList.toggle('hidden');
+            if (icon) icon.classList.toggle('rotate-180');
+        }
+
+        function toggleBasemapMenu() {
+            const menu = document.getElementById('basemapMenu');
+            const icon = document.getElementById('basemapChevron');
+            menu.classList.toggle('hidden');
+            if (icon) icon.classList.toggle('rotate-180');
+        }
+
         function switchLayer(layer) {
             activeBaseLayer = layer;
-            document.getElementById('btn-tmat').className = layer === 'tmat' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
-            document.getElementById('btn-pfvi').className = layer === 'pfvi' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+            document.getElementById('btn-tmat').className = layer === 'tmat' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700';
+            document.getElementById('btn-pfvi').className = layer === 'pfvi' ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700';
+            updateMapFeatureSummary();
             updateLegendAndMetadata();
             renderSpatialVisuals();
-        }
-
-        function toggleContourMode() {
-            contourMode = !contourMode;
-            document.getElementById('btn-contour-toggle').className = contourMode ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold' : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
-            renderSpatialVisuals();
-        }
-
-        function toggleRoadsOverlay() {
-            showRoadsOverlay = !showRoadsOverlay;
-            if (showRoadsOverlay) {
-                if (currentBasemap === 'satellite' || currentBasemap === 'dark') {
-                    map.addLayer(roadsOverlayLayer);
-                }
-                if (roadsVectorLayer) map.addLayer(roadsVectorLayer);
-                document.getElementById('btn-roads-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
-            } else {
-                if (map.hasLayer(roadsOverlayLayer)) map.removeLayer(roadsOverlayLayer);
-                if (roadsVectorLayer) map.removeLayer(roadsVectorLayer);
-                document.getElementById('btn-roads-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
-            }
         }
 
         function toggleBoundary() {
             showBoundary = !showBoundary;
             if (showBoundary) {
                 if (boundaryLayer) map.addLayer(boundaryLayer);
-                document.getElementById('btn-boundary-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold';
+                document.getElementById('btn-boundary-toggle').className = 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5';
             } else {
                 if (boundaryLayer) map.removeLayer(boundaryLayer);
-                document.getElementById('btn-boundary-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-700';
+                document.getElementById('btn-boundary-toggle').className = 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700';
             }
         }
 
         function toggleRescuePriority() {
             filterRescuePriority = !filterRescuePriority;
             document.getElementById('btn-priority-toggle').className = filterRescuePriority 
-                ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white' 
-                : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-rose-50 border-rose-200';
+                ? 'gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 bg-rose-600 text-white' 
+                : 'gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-rose-700 bg-rose-50 border-rose-200';
             renderSpatialVisuals();
         }
 
