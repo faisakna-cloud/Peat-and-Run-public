@@ -96,6 +96,13 @@ def test_landing_and_map_routes():
     assert res_range.status_code == 200
     assert "latest_date" in res_range.json()
 
+    assert "favicon.png" in res_home.text
+    assert "favicon.png" in res_map.text
+    assert "favicon.png" in res_waqf.text
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/favicon.png").status_code == 200
+    assert client.get("/assets/favicon.png").status_code == 200
+
     res_hero = client.get("/assets/hero-peatland.jpg")
     assert res_hero.status_code == 200
 

@@ -173,6 +173,22 @@ def read_waqf():
     return {"message": "FRONTEND/waqf.html not found."}
 
 
+@app.get("/favicon.ico")
+def read_favicon_ico():
+    ico_path = FRONTEND_DIR / "assets" / "favicon.ico"
+    if ico_path.exists():
+        return FileResponse(ico_path, media_type="image/x-icon")
+    return {"message": "favicon.ico not found."}
+
+
+@app.get("/favicon.png")
+def read_favicon_png():
+    png_path = FRONTEND_DIR / "assets" / "favicon.png"
+    if png_path.exists():
+        return FileResponse(png_path, media_type="image/png")
+    return {"message": "favicon.png not found."}
+
+
 @app.get("/api/health")
 def get_health():
     latest = get_latest_date()
