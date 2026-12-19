@@ -45,5 +45,30 @@ def test_clipped_geojson_invariants():
 def test_vercel_api_entrypoint_imports():
     from api.index import app
     routes = {r.path for r in app.routes}
-    for expected in ("/", "/api/health", "/api/latest-date", "/api/geojson", "/api/tmat", "/api/pfvi", "/api/simulate-grid"):
+    for expected in ("/", "/map.html", "/api/health", "/api/latest-date", "/api/data-range", "/api/geojson", "/api/tmat", "/api/pfvi", "/api/simulate-grid"):
         assert expected in routes
+
+
+def test_landing_and_map_routes():
+    from fastapi.testclient import TestClient
+    from api.index import app
+
+    client = TestClient(app)
+    res_home = client.get("/")
+    assert res_home.status_code == 200
+    assert "PeatGuard" in res_home.text
+    assert "map.html" in res_home.text
+
+    res_map = client.get("/map.html")
+    assert res_map.status_code == 200
+    assert "leaflet" in res_map.text.lower()
+
+    res_range = client.get("/api/data-range")
+    assert res_range.status_code == 200
+    assert "latest_date" in res_range.json()
+
+    res_hero = client.get("/assets/hero-peatland.jpg")
+    assert res_hero.status_code == 200
+
+    res_team = client.get("/assets/team/rifki.png")
+    assert res_team.status_code == 200

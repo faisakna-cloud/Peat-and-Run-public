@@ -34,6 +34,7 @@ app.add_middleware(
 DATA_DIR = BASE_DIR / "DATA"
 FRONTEND_DIR = BASE_DIR / "FRONTEND"
 INDEX_HTML_PATH = FRONTEND_DIR / "index.html"
+MAP_HTML_PATH = FRONTEND_DIR / "map.html"
 TMAT_PARQUET = (DATA_DIR / "TMAT_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
 PFVI_PARQUET = (DATA_DIR / "PFVI_Harian_Pulang_Pisau_2001_2019.parquet").as_posix()
 REALTIME_PARQUET = (DATA_DIR / "Realtime_TMAT_PFVI.parquet").as_posix()
@@ -155,6 +156,14 @@ def read_index():
     return {"message": "FRONTEND/index.html not found."}
 
 
+@app.get("/map.html")
+@app.get("/map")
+def read_map():
+    if MAP_HTML_PATH.exists():
+        return FileResponse(MAP_HTML_PATH)
+    return {"message": "FRONTEND/map.html not found."}
+
+
 @app.get("/api/health")
 def get_health():
     latest = get_latest_date()
@@ -164,6 +173,11 @@ def get_health():
         "latest_date": latest["latest_date"],
         "min_date": latest["min_date"],
     }
+
+
+@app.get("/api/data-range")
+def get_data_range():
+    return get_latest_date()
 
 
 @app.get("/api/latest-date")
@@ -552,6 +566,9 @@ def sync_dynamical_endpoint(req: SyncRequest | None = None):
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+    assets_dir = FRONTEND_DIR / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
     js_dir = FRONTEND_DIR / "js"
     if js_dir.exists():
         app.mount("/js", StaticFiles(directory=str(js_dir)), name="js")
