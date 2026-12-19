@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -136,7 +136,7 @@
             </div>
             <a href="#simulator"
                 class="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-forest-700 text-white hover:bg-forest-800 shadow-sm transition">
-                <span>Buka Simulasi Pembiayaan</span>
+                <span>Open Financing Simulator</span>
                 <span>&darr;</span>
             </a>
         </div>
@@ -363,20 +363,20 @@
                             <span class="w-8 h-8 rounded-lg bg-forest-700 text-white font-display font-extrabold text-xs flex items-center justify-center">pg</span>
                             <div>
                                 <div class="font-display font-bold text-sm text-slate-900">PeatGuard</div>
-                                <div class="text-[11px] text-slate-500">Perencanaan gambut &amp; pembiayaan wakaf</div>
+                                <div class="text-[11px] text-slate-500">Peatland planning &amp; waqf financing simulator</div>
                             </div>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 text-[11px]">
                             <span id="simApiStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-forest-700 border border-emerald-200 font-semibold">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                Menghubungkan API...
+                                Connecting API...
                             </span>
                             <button type="button" onclick="window.print()" class="no-print px-2.5 py-1 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium transition">
-                                🖨️ Cetak Lembar Ringkasan
+                                🖨️ Print Summary Sheet
                             </button>
                             <a href="map.html" class="no-print px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
-                                Kembali ke Peta
+                                Back to Map
                             </a>
                         </div>
                     </div>
@@ -387,8 +387,8 @@
                             <div class="flex items-center gap-2">
                                 <span class="step-badge w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center">1</span>
                                 <div>
-                                    <div class="text-xs font-bold">Pilih lokasi</div>
-                                    <div class="text-[10px] opacity-80">Peta &amp; kondisi gambut</div>
+                                    <div class="text-xs font-bold">Select Location</div>
+                                    <div class="text-[10px] opacity-80">Map &amp; peat condition</div>
                                 </div>
                             </div>
                         </button>
@@ -396,8 +396,8 @@
                             <div class="flex items-center gap-2">
                                 <span class="step-badge w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center">2</span>
                                 <div>
-                                    <div class="text-xs font-bold">Rencanakan kegiatan</div>
-                                    <div class="text-[10px] opacity-80">Intervensi &amp; biaya</div>
+                                    <div class="text-xs font-bold">Plan Activities</div>
+                                    <div class="text-[10px] opacity-80">Interventions &amp; cost</div>
                                 </div>
                             </div>
                         </button>
@@ -405,8 +405,8 @@
                             <div class="flex items-center gap-2">
                                 <span class="step-badge w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center">3</span>
                                 <div>
-                                    <div class="text-xs font-bold">Atur pembiayaan</div>
-                                    <div class="text-[10px] opacity-80">Wakaf &amp; dana pendamping</div>
+                                    <div class="text-xs font-bold">Set Financing</div>
+                                    <div class="text-[10px] opacity-80">Waqf &amp; co-funding</div>
                                 </div>
                             </div>
                         </button>
@@ -414,8 +414,8 @@
                             <div class="flex items-center gap-2">
                                 <span class="step-badge w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center">4</span>
                                 <div>
-                                    <div class="text-xs font-bold">Lihat hasil</div>
-                                    <div class="text-[10px] opacity-80">Kebutuhan &amp; kekurangan</div>
+                                    <div class="text-xs font-bold">View Results</div>
+                                    <div class="text-[10px] opacity-80">Needs &amp; funding gap</div>
                                 </div>
                             </div>
                         </button>
@@ -424,13 +424,13 @@
                     <!-- ACTIVE LOCATION STATUS STRIP -->
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 mb-6 text-xs">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-slate-500">Lokasi simulasi</span>
+                            <span class="text-slate-500">Simulation location</span>
                             <span id="simGridBadge" class="font-mono font-bold text-slate-900">Grid 113.95_-2.75</span>
                             <span id="simRiskBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">DF</span>
                             <span id="simMetricsBadge" class="text-[11px] text-slate-600">TMAT: -0.32 m • PFVI: 61.0</span>
                         </div>
                         <div class="text-[11px] text-slate-500">
-                            Tanggal acuan: <span id="simDateBadge" class="font-semibold text-slate-700">2026-12-19</span>
+                            Reference date: <span id="simDateBadge" class="font-semibold text-slate-700">2026-12-19</span>
                         </div>
                     </div>
 
@@ -441,31 +441,31 @@
                             <!-- STEP 1 PANEL -->
                             <div id="stepPanel-1" class="hidden space-y-4">
                                 <div>
-                                    <h3 class="font-display font-bold text-base text-slate-900">Pilih grid &amp; tanggal kondisi gambut.</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Tentukan grid prioritas di Kabupaten Pulang Pisau untuk menghitung kebutuhan mitigasi kebakaran.</p>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Select grid &amp; peatland reference date.</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Choose a priority monitoring grid in Pulang Pisau Regency to evaluate fire prevention financing needs.</p>
                                 </div>
 
                                 <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                                     <div>
-                                        <label for="simGridSelect" class="block text-xs font-semibold text-slate-700 mb-1">Grid Pantau (Pulang Pisau)</label>
+                                        <label for="simGridSelect" class="block text-xs font-semibold text-slate-700 mb-1">Monitoring Grid (Pulang Pisau)</label>
                                         <select id="simGridSelect" onchange="onLocationSelectionChanged()"
                                             class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-forest-700">
                                             <option value="113.95_-2.75">113.95_-2.75 (DF)</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label for="simDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Observasi / Simulasi</label>
+                                        <label for="simDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Observation / Simulation Date</label>
                                         <input type="date" id="simDateInput" value="2026-12-19" min="2001-01-01" onchange="onLocationSelectionChanged()"
                                             class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-forest-700" />
                                     </div>
                                     <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
                                         <div class="bg-white p-2.5 rounded-lg border border-slate-200">
-                                            <span class="text-[10px] text-slate-400 block">TMAT Harian</span>
+                                            <span class="text-[10px] text-slate-400 block">Daily TMAT</span>
                                             <span id="step1Tmat" class="font-bold text-slate-900">-0.32 m</span>
                                         </div>
                                         <div class="bg-white p-2.5 rounded-lg border border-slate-200">
                                             <span class="text-[10px] text-slate-400 block">PFVI (0&ndash;300)</span>
-                                            <span id="step1Pfvi" class="font-bold text-emerald-700">61.0 (Rendah)</span>
+                                            <span id="step1Pfvi" class="font-bold text-emerald-700">61.0 (Low)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -474,8 +474,8 @@
                             <!-- STEP 2 PANEL -->
                             <div id="stepPanel-2" class="hidden space-y-4">
                                 <div>
-                                    <h3 class="font-display font-bold text-base text-slate-900">Rencanakan kegiatan pencegahan kebakaran.</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Pilih satu atau beberapa intervensi berbasis komunitas beserta cakupan klaster grid.</p>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Plan community-based prevention activities.</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Select one or more intervention programs and specify the target grid cluster scale.</p>
                                 </div>
 
                                 <div class="space-y-2.5">
@@ -486,7 +486,7 @@
                                                 <span>Peatland Hydrology Monitoring</span>
                                                 <span class="font-mono text-forest-700">Rp 8.500.000</span>
                                             </div>
-                                            <p class="text-[11px] text-slate-500 mt-0.5">Inspeksi kondisi TMAT/PFVI, pemeliharaan piezometer, dan validasi lapangan harian.</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">TMAT/PFVI field verification, piezometer upkeep, and daily water table logging.</p>
                                         </div>
                                     </label>
 
@@ -497,7 +497,7 @@
                                                 <span>Community Education &amp; Capacity Building</span>
                                                 <span class="font-mono text-forest-700">Rp 15.000.000</span>
                                             </div>
-                                            <p class="text-[11px] text-slate-500 mt-0.5">Pelatihan Masyarakat Peduli Api (MPA) dan pengelolaan lahan gambut tanpa bakar.</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">Training local fire-care communities (MPA) on zero-burn peatland stewardship.</p>
                                         </div>
                                     </label>
 
@@ -508,76 +508,76 @@
                                                 <span>Preventive Patrol Support</span>
                                                 <span class="font-mono text-forest-700">Rp 12.000.000</span>
                                             </div>
-                                            <p class="text-[11px] text-slate-500 mt-0.5">Dukungan logistik patroli terpadu pada grid berstatus PFVI Tinggi hingga Ekstrem.</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">Operational patrol support on priority grids categorized as High or Extreme PFVI.</p>
                                         </div>
                                     </label>
 
                                     <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50/40 cursor-pointer transition">
-                                        <input type="checkbox" class="activity-check mt-0.5 rounded text-forest-700" data-name="Rehabilitasi Sekat Kanal (Canal Blocking)" data-cost="35000000" onchange="recalculate()" />
+                                        <input type="checkbox" class="activity-check mt-0.5 rounded text-forest-700" data-name="Canal Blocking Rehabilitation (WF)" data-cost="35000000" onchange="recalculate()" />
                                         <div class="flex-1 text-xs">
                                             <div class="flex justify-between font-bold text-slate-800">
-                                                <span>Sekat Kanal / Canal Blocking (WF)</span>
+                                                <span>Canal Blocking Rehabilitation (WF)</span>
                                                 <span class="font-mono text-forest-700">Rp 35.000.000</span>
                                             </div>
-                                            <p class="text-[11px] text-slate-500 mt-0.5">Konstruksi penahan aliran keluar pada kanal gambut terdrainase (DF/DB).</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">Construction of outflow retention structures on drained peatland classes (DF/DB).</p>
                                         </div>
                                     </label>
                                 </div>
 
                                 <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
                                     <div class="flex justify-between text-xs font-semibold text-slate-700">
-                                        <span>Jumlah Grid / Klaster Cakupan</span>
+                                        <span>Target Grid Cluster Coverage</span>
                                         <span id="lblClusterCount" class="font-mono text-forest-700 font-bold">1 Grid</span>
                                     </div>
                                     <input type="range" id="clusterCount" min="1" max="5" step="1" value="1" oninput="recalculate()" class="w-full" />
                                     <div class="flex justify-between text-[10px] text-slate-400">
-                                        <span>1 Grid</span><span>3 Grid</span><span>5 Grid</span>
+                                        <span>1 Grid</span><span>3 Grids</span><span>5 Grids</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- STEP 3 PANEL (DEFAULT ACTIVE LIKE SLIDE 2) -->
+                            <!-- STEP 3 PANEL -->
                             <div id="stepPanel-3" class="space-y-4">
                                 <div>
-                                    <h3 class="font-display font-bold text-base text-slate-900">Atur sumber pembiayaan program.</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Pilih skenario awal, lalu sesuaikan pokok wakaf dan dana pendamping. Hanya hasil kelolaan wakaf yang digunakan.</p>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Configure program financing sources.</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Select an initial scenario, then adjust the waqf principal and supplementary funding. Only net returns are distributed.</p>
                                 </div>
 
-                                <!-- Instrumen Portofolio Wakaf -->
+                                <!-- Waqf Portfolio Instruments -->
                                 <div>
-                                    <div class="text-[11px] font-bold text-slate-700 mb-2">Instrumen Portofolio Wakaf:</div>
+                                    <div class="text-[11px] font-bold text-slate-700 mb-2">Waqf Portfolio Instrument:</div>
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                         <button type="button" onclick="selectInstrument('cwls', this)" class="inst-btn text-left p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-[11px] transition">
                                             <div class="font-bold text-slate-800">CWLS (SWR006)</div>
                                             <div class="text-[10px] text-slate-500">6.45% &bull; 90%</div>
                                         </button>
                                         <button type="button" onclick="selectInstrument('deposito', this)" class="inst-btn text-left p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-[11px] transition">
-                                            <div class="font-bold text-slate-800">Deposito Syariah</div>
+                                            <div class="font-bold text-slate-800">Sharia Deposit</div>
                                             <div class="text-[10px] text-slate-500">4.25% &bull; 85%</div>
                                         </button>
                                         <button type="button" onclick="selectInstrument('agroforestri', this)" class="inst-btn text-left p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-emerald-50 text-[11px] transition">
-                                            <div class="font-bold text-slate-800">Agroforestri Riil</div>
+                                            <div class="font-bold text-slate-800">Real Agroforestry</div>
                                             <div class="text-[10px] text-slate-500">8.00% &bull; 80%</div>
                                         </button>
                                         <button type="button" onclick="selectInstrument('custom', this)" id="inst-custom" class="inst-btn text-left p-2 rounded-lg border-2 border-emerald-500 bg-emerald-50 text-[11px] transition">
-                                            <div class="font-bold text-forest-800">Kustom / Bebas</div>
-                                            <div class="text-[10px] text-forest-700">Slider aktif</div>
+                                            <div class="font-bold text-forest-800">Custom / Free</div>
+                                            <div class="text-[10px] text-forest-700">Active sliders</div>
                                         </button>
                                     </div>
                                 </div>
 
-                                <!-- Preset Skenario -->
+                                <!-- Scenario Presets -->
                                 <div>
-                                    <div class="text-[11px] font-bold text-slate-700 mb-2">Preset Skenario:</div>
+                                    <div class="text-[11px] font-bold text-slate-700 mb-2">Scenario Presets:</div>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="button" onclick="applyPreset('ref')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">
-                                            Kasus Rujukan (100 Jt)
+                                            Base Case (100M)
                                         </button>
                                         <button type="button" onclick="applyPreset('csr')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">
-                                            Plus CSR (500 Jt)
+                                            Plus CSR (500M)
                                         </button>
                                         <button type="button" onclick="applyPreset('swr')" class="px-3 py-1 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 transition">
-                                            Wakaf 1 M (SWR)
+                                            Waqf 1B (SWR)
                                         </button>
                                     </div>
                                 </div>
@@ -586,20 +586,20 @@
                                 <div class="space-y-3.5 pt-1">
                                     <div>
                                         <div class="flex justify-between text-xs mb-1">
-                                            <span class="font-semibold text-slate-700">Pokok Wakaf Uang Dikelola (P):</span>
+                                            <span class="font-semibold text-slate-700">Managed Cash Waqf Principal (P):</span>
                                             <span id="lblPrincipal" class="font-mono font-bold text-slate-900">Rp 100.000.000</span>
                                         </div>
                                         <input type="range" id="waqfPrincipal" min="10000000" max="1000000000" step="10000000" value="100000000" oninput="markCustomInstrument(); recalculate()" class="w-full" />
                                         <div class="flex justify-between text-[10px] text-slate-400">
-                                            <span>Rp 10 Jt</span><span>Rp 500 Jt</span><span>Rp 1 Miliar</span>
+                                            <span>Rp 10M</span><span>Rp 500M</span><span>Rp 1B</span>
                                         </div>
                                     </div>
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <div class="flex justify-between text-xs mb-1">
-                                                <span class="font-semibold text-slate-700">Hasil Bersih (r):</span>
-                                                <span id="lblReturnRate" class="font-mono font-bold text-slate-900">5.0% / thn</span>
+                                                <span class="font-semibold text-slate-700">Net Return (r):</span>
+                                                <span id="lblReturnRate" class="font-mono font-bold text-slate-900">5.0% / yr</span>
                                             </div>
                                             <input type="range" id="waqfReturnRate" min="1" max="15" step="0.25" value="5.0" oninput="markCustomInstrument(); recalculate()" class="w-full" />
                                             <div class="flex justify-between text-[10px] text-slate-400">
@@ -609,7 +609,7 @@
 
                                         <div>
                                             <div class="flex justify-between text-xs mb-1">
-                                                <span class="font-semibold text-slate-700">Alokasi Program (&alpha;):</span>
+                                                <span class="font-semibold text-slate-700">Program Share (&alpha;):</span>
                                                 <span id="lblProgramShare" class="font-mono font-bold text-slate-900">60%</span>
                                             </div>
                                             <input type="range" id="waqfProgramShare" min="10" max="100" step="5" value="60" oninput="markCustomInstrument(); recalculate()" class="w-full" />
@@ -621,12 +621,12 @@
 
                                     <div>
                                         <div class="flex justify-between text-xs mb-1">
-                                            <span class="font-semibold text-slate-700">Dana Pendamping / CSR / Hibah (F):</span>
+                                            <span class="font-semibold text-slate-700">Supplementary / CSR / Grant Funding (F):</span>
                                             <span id="lblGrant" class="font-mono font-bold text-slate-900">Rp 0</span>
                                         </div>
                                         <input type="range" id="externalGrant" min="0" max="200000000" step="2500000" value="0" oninput="recalculate()" class="w-full" />
                                         <div class="flex justify-between text-[10px] text-slate-400">
-                                            <span>Rp 0</span><span>Rp 100 Jt</span><span>Rp 200 Jt</span>
+                                            <span>Rp 0</span><span>Rp 100M</span><span>Rp 200M</span>
                                         </div>
                                     </div>
                                 </div>
@@ -635,14 +635,14 @@
                             <!-- STEP 4 PANEL -->
                             <div id="stepPanel-4" class="hidden space-y-4">
                                 <div>
-                                    <h3 class="font-display font-bold text-base text-slate-900">Ringkasan Kebutuhan &amp; Keberlanjutan Dana.</h3>
-                                    <p class="text-xs text-slate-500 mt-0.5">Proyeksi cakupan pembiayaan tahunan dan akumulasi manfaat wakaf tanpa mengurangi pokok.</p>
+                                    <h3 class="font-display font-bold text-base text-slate-900">Financing Needs &amp; Sustainability Summary.</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">Annual cost coverage ratio and cumulative waqf returns generated while keeping the principal preserved.</p>
                                 </div>
 
                                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                                     <div>
                                         <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                            <span class="text-slate-700">Rasio Kecukupan Pembiayaan Tahunan</span>
+                                            <span class="text-slate-700">Annual Financing Coverage Ratio</span>
                                             <span id="lblCoveragePct" class="font-mono font-bold text-forest-700">0%</span>
                                         </div>
                                         <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden flex">
@@ -650,69 +650,69 @@
                                             <div id="barGrantPct" class="bg-sky-600 h-full transition-all duration-300" style="width: 0%"></div>
                                         </div>
                                         <div class="flex items-center gap-4 text-[10px] text-slate-500 mt-1.5">
-                                            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-forest-700 inline-block"></i> Hasil Wakaf (W)</span>
-                                            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-600 inline-block"></i> Pendamping (F)</span>
+                                            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-forest-700 inline-block"></i> Waqf Returns (W)</span>
+                                            <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-600 inline-block"></i> Supplementary (F)</span>
                                         </div>
                                     </div>
 
                                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-center">
                                         <div class="bg-white p-2.5 rounded-lg border border-slate-200">
-                                            <div class="text-[10px] text-slate-400">Manfaat 1 Tahun</div>
-                                            <div id="proj1Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 3 Jt</div>
+                                            <div class="text-[10px] text-slate-400">1-Year Benefit</div>
+                                            <div id="proj1Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 3M</div>
                                         </div>
                                         <div class="bg-white p-2.5 rounded-lg border border-slate-200">
-                                            <div class="text-[10px] text-slate-400">Kumulatif 5 Tahun</div>
-                                            <div id="proj5Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 15 Jt</div>
+                                            <div class="text-[10px] text-slate-400">5-Year Cumulative</div>
+                                            <div id="proj5Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 15M</div>
                                         </div>
                                         <div class="bg-white p-2.5 rounded-lg border border-slate-200">
-                                            <div class="text-[10px] text-slate-400">Kumulatif 10 Tahun</div>
-                                            <div id="proj10Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 30 Jt</div>
+                                            <div class="text-[10px] text-slate-400">10-Year Cumulative</div>
+                                            <div id="proj10Yr" class="font-mono font-bold text-xs text-forest-700 mt-0.5">Rp 30M</div>
                                         </div>
                                     </div>
 
                                     <div class="pt-2 border-t border-slate-200 text-xs">
-                                        <div class="font-semibold text-slate-700 mb-1">Rekomendasi Aksi Lapangan:</div>
+                                        <div class="font-semibold text-slate-700 mb-1">Field Action Recommendation:</div>
                                         <p id="step4Recommendation" class="text-[11px] text-slate-600 leading-relaxed">
-                                            Sesuaikan pokok wakaf atau tambahkan dana pendamping CSR/APBD untuk menutup kekurangan pembiayaan.
+                                            Adjust waqf principal or add CSR/public co-funding to close the annual financing gap.
                                         </p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- LIVE GAMBARAN PENDANAAN PANEL (5 COLS) -->
+                        <!-- LIVE FUNDING OVERVIEW PANEL (5 COLS) -->
                         <div class="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                             <div>
-                                <div class="font-display font-bold text-sm text-slate-900">Gambaran pendanaan</div>
-                                <p class="text-[11px] text-slate-500">Per tahun, untuk lokasi dan kegiatan yang dipilih.</p>
+                                <div class="font-display font-bold text-sm text-slate-900">Funding Overview</div>
+                                <p class="text-[11px] text-slate-500">Annual estimate for selected location and activities.</p>
                             </div>
 
                             <div class="space-y-2.5 text-xs pt-1 border-t border-slate-200">
                                 <div class="flex justify-between items-center">
-                                    <span class="text-slate-600">Biaya kegiatan (C)</span>
+                                    <span class="text-slate-600">Program cost (C)</span>
                                     <span id="outCost" class="font-mono font-bold text-slate-900">Rp 35.500.000</span>
                                 </div>
                                 <div class="flex justify-between items-center">
-                                    <span class="text-slate-600">Hasil wakaf tersedia (W)</span>
+                                    <span class="text-slate-600">Available waqf returns (W)</span>
                                     <span id="outWaqf" class="font-mono font-bold text-forest-700">Rp 3.000.000</span>
                                 </div>
                                 <div class="flex justify-between items-center">
-                                    <span class="text-slate-600">Dana pendamping (F)</span>
+                                    <span class="text-slate-600">Supplementary funding (F)</span>
                                     <span id="outGrant" class="font-mono font-bold text-slate-800">Rp 0</span>
                                 </div>
                                 <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
-                                    <span class="font-semibold text-slate-700">Kekurangan dana (G)</span>
+                                    <span class="font-semibold text-slate-700">Financing gap (G)</span>
                                     <span id="outGap" class="font-mono font-extrabold text-sm text-rose-600">Rp 32.500.000</span>
                                 </div>
                             </div>
 
                             <p id="outAdviceNote" class="text-[11px] text-slate-500 leading-relaxed">
-                                Kekurangan ini dapat ditutup dengan menambah wakaf, dana pendamping, atau menyesuaikan kegiatan.
+                                This gap may be bridged by expanding waqf contributions, adding co-funding, or adjusting intervention scope.
                             </p>
 
                             <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-[11px]">
-                                <div class="font-bold text-forest-800">Pokok wakaf tetap utuh.</div>
-                                <p class="text-slate-600 mt-0.5">Pendanaan program berasal dari hasil kelolaan. Semua angka merupakan simulasi.</p>
+                                <div class="font-bold text-forest-800">Waqf principal remains intact.</div>
+                                <p class="text-slate-600 mt-0.5">Program funding comes solely from distributable returns. All figures are illustrative simulations.</p>
                             </div>
                         </div>
                     </div>
@@ -720,14 +720,14 @@
                     <!-- WIZARD FOOTER NAVIGATION -->
                     <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                         <div class="text-[11px] text-slate-500">
-                            <span id="wizardStepIndicator" class="font-bold text-slate-800">Langkah 3 dari 4</span> &bull; Ubah input untuk membandingkan skenario pendanaan.
+                            <span id="wizardStepIndicator" class="font-bold text-slate-800">Step 3 of 4</span> &bull; Adjust inputs to compare financing scenarios.
                         </div>
                         <div class="flex items-center gap-2">
                             <button type="button" id="btnPrevStep" onclick="prevStep()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
-                                &larr; Langkah 2
+                                &larr; Step 2
                             </button>
                             <button type="button" id="btnNextStep" onclick="nextStep()" class="px-4 py-2 rounded-lg bg-forest-700 hover:bg-forest-800 text-xs font-semibold text-white transition">
-                                Lihat hasil &rarr;
+                                View results &rarr;
                             </button>
                         </div>
                     </div>
@@ -844,7 +844,7 @@
                 }
             }
 
-            document.getElementById('wizardStepIndicator').textContent = `Langkah ${currentStep} dari 4`;
+            document.getElementById('wizardStepIndicator').textContent = `Step ${currentStep} of 4`;
             const prevBtn = document.getElementById('btnPrevStep');
             const nextBtn = document.getElementById('btnNextStep');
 
@@ -852,15 +852,15 @@
                 prevBtn.classList.add('hidden');
             } else {
                 prevBtn.classList.remove('hidden');
-                prevBtn.textContent = `\u2190 Langkah ${currentStep - 1}`;
+                prevBtn.textContent = `\u2190 Step ${currentStep - 1}`;
             }
 
             if (currentStep === 4) {
-                nextBtn.textContent = 'Atur ulang / Langkah 1';
+                nextBtn.textContent = 'Restart / Step 1';
             } else if (currentStep === 3) {
-                nextBtn.textContent = 'Lihat hasil \u2192';
+                nextBtn.textContent = 'View results \u2192';
             } else {
-                nextBtn.textContent = `Langkah ${currentStep + 1} \u2192`;
+                nextBtn.textContent = `Step ${currentStep + 1} \u2192`;
             }
         }
 
@@ -905,10 +905,10 @@
 
         function getPfviBadge(val) {
             if (val === undefined || val === null || isNaN(val)) return { label: 'N/A', cls: 'bg-slate-100 text-slate-700' };
-            if (val <= 75) return { label: 'Rendah', cls: 'bg-emerald-100 text-emerald-800' };
-            if (val <= 150) return { label: 'Sedang', cls: 'bg-amber-100 text-amber-800' };
-            if (val <= 225) return { label: 'Tinggi', cls: 'bg-orange-100 text-orange-800' };
-            return { label: 'Ekstrem', cls: 'bg-rose-100 text-rose-800' };
+            if (val <= 75) return { label: 'Low', cls: 'bg-emerald-100 text-emerald-800' };
+            if (val <= 150) return { label: 'Moderate', cls: 'bg-amber-100 text-amber-800' };
+            if (val <= 225) return { label: 'High', cls: 'bg-orange-100 text-orange-800' };
+            return { label: 'Extreme', cls: 'bg-rose-100 text-rose-800' };
         }
 
         function updateLocationDisplay() {
@@ -933,7 +933,7 @@
 
         function recalculate() {
             const cluster = parseInt(document.getElementById('clusterCount').value, 10) || 1;
-            document.getElementById('lblClusterCount').textContent = `${cluster} Grid`;
+            document.getElementById('lblClusterCount').textContent = `${cluster} ${cluster > 1 ? 'Grids' : 'Grid'}`;
 
             let unitCost = 0;
             const selectedNames = [];
@@ -952,7 +952,7 @@
             const G = Math.max(0, C - W - F);
 
             document.getElementById('lblPrincipal').textContent = fmtRp(P);
-            document.getElementById('lblReturnRate').textContent = `${rPct.toFixed(2).replace(/\.00$/, '.0')}% / thn`;
+            document.getElementById('lblReturnRate').textContent = `${rPct.toFixed(2).replace(/\.00$/, '.0')}% / yr`;
             document.getElementById('lblProgramShare').textContent = `${alphaPct}%`;
             document.getElementById('lblGrant').textContent = fmtRp(F);
 
@@ -962,15 +962,15 @@
 
             const gapEl = document.getElementById('outGap');
             if (G === 0) {
-                gapEl.textContent = 'Rp 0 (Terpenuhi)';
+                gapEl.textContent = 'Rp 0 (Fully Funded)';
                 gapEl.className = 'font-mono font-extrabold text-sm text-forest-700';
                 document.getElementById('outAdviceNote').textContent =
-                    'Kebutuhan pembiayaan tahunan terpenuhi sepenuhnya dari hasil kelolaan wakaf dan dana pendamping.';
+                    'Annual financing needs are fully covered by distributable waqf returns and supplementary funding.';
             } else {
                 gapEl.textContent = fmtRp(G);
                 gapEl.className = 'font-mono font-extrabold text-sm text-rose-600';
                 document.getElementById('outAdviceNote').textContent =
-                    'Kekurangan ini dapat ditutup dengan menambah wakaf, dana pendamping, atau menyesuaikan kegiatan.';
+                    'This gap may be bridged by expanding waqf contributions, adding co-funding, or adjusting intervention scope.';
             }
 
             // Step 4 breakdown
@@ -987,8 +987,8 @@
 
             document.getElementById('step4Recommendation').textContent =
                 G === 0
-                    ? `Skema berkelanjutan! Program (${selectedNames.join(', ') || 'Tidak ada'}) pada ${cluster} grid dapat didanai penuh sambil menjaga pokok wakaf ${fmtRp(P)} tetap utuh.`
-                    : `Saat ini tersedia ${fmtRp(W)}/tahun dari wakaf (${covPct}% kebutuhan). Diperlukan tambahan ${fmtRp(G)}/tahun dari CSR/hibah atau peningkatan pokok wakaf.`;
+                    ? `Sustainable financing! Selected programs (${selectedNames.join(', ') || 'None'}) across ${cluster} grid(s) are fully funded while keeping ${fmtRp(P)} principal intact.`
+                    : `Currently ${fmtRp(W)}/year is available from waqf returns (${covPct}% of cost). Additional ${fmtRp(G)}/year from CSR/grants or higher waqf principal is needed.`;
         }
 
         async function loadDateData(dateStr) {
@@ -1032,7 +1032,7 @@
 
                 if (hRes.ok) {
                     const health = await hRes.json();
-                    const mode = health.backend === 'supabase' ? 'Supabase Cloud' : 'Parquet Lokal';
+                    const mode = health.backend === 'supabase' ? 'Supabase Cloud' : 'Local Parquet';
                     badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> API: ${mode} (${health.latest_date})`;
                     if (health.min_date) dateInput.min = health.min_date;
                     if (health.latest_date) {
@@ -1050,7 +1050,7 @@
                     const sel = document.getElementById('simGridSelect');
                     if (gridsList.length > 0) {
                         sel.innerHTML = gridsList
-                            .map((g) => `<option value="${g.grid_id}">${g.grid_id} (Kelas: ${g.kelas})</option>`)
+                            .map((g) => `<option value="${g.grid_id}">${g.grid_id} (Class: ${g.kelas})</option>`)
                             .join('');
                         if (qGrid && gridsList.some((g) => g.grid_id === qGrid)) {
                             sel.value = qGrid;
@@ -1058,7 +1058,7 @@
                     }
                 }
             } catch (_) {
-                badgeEl.textContent = 'Mode Simulasi Offline';
+                badgeEl.textContent = 'Offline Simulation Mode';
                 if (qDate) dateInput.value = qDate;
             }
 

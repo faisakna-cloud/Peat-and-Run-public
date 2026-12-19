@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PeatGuard — GDSS Hidrologi Gambut & Waqf Financing Simulator</title>
+    <title>PeatGuard — Peatland Hydrology GDSS &amp; Spatial Decision Support</title>
     <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=2" />
     <link rel="shortcut icon" href="/favicon.ico?v=2" />
     <link rel="apple-touch-icon" href="/assets/favicon.png?v=2" />
@@ -72,9 +72,9 @@
     <div class="fixed top-3 left-3 z-30 flex flex-col gap-2 w-80 md:w-96 pointer-events-auto">
         <!-- Search Box Bar with Back to Home Icon -->
         <div class="gmap-card p-2 flex items-center gap-2">
-            <a href="/" title="Kembali ke Beranda (Landing Page)"
+            <a href="/" title="Back to Home (Landing Page)"
                 class="w-8 h-8 rounded-full bg-emerald-900 hover:bg-emerald-800 text-amber-200 flex items-center justify-center shrink-0 transition shadow-sm"
-                aria-label="Kembali ke Home">
+                aria-label="Back to Home">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                 </svg>
@@ -84,14 +84,14 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
             </div>
-            <input type="text" id="searchInput" placeholder="Cari Grid ID / Lokasi di Pulang Pisau..."
+            <input type="text" id="searchInput" placeholder="Search Grid ID / Location in Pulang Pisau..."
                 class="flex-1 min-w-0 bg-transparent text-xs text-slate-800 font-medium focus:outline-none placeholder-slate-400"
                 onkeydown="if(event.key==='Enter') searchGrid(this.value)">
             <button onclick="searchGrid(document.getElementById('searchInput').value)" class="text-xs text-blue-600 hover:text-blue-700 font-semibold px-1.5 py-1 shrink-0">
-                Cari
+                Search
             </button>
             <div class="h-4 w-px bg-slate-300"></div>
-            <button onclick="toggleInfoCard()" title="Sembunyikan / Tampilkan Info" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
+            <button onclick="toggleInfoCard()" title="Hide / Show Overview" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
                 <svg id="chevronIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                 </svg>
@@ -104,7 +104,7 @@
             <div class="bg-gradient-to-r from-blue-600 to-sky-600 p-3.5 text-white">
                 <div class="flex items-center justify-between gap-2 mb-1">
                     <div class="flex items-center gap-1.5">
-                        <a href="/" title="Kembali ke Beranda PeatGuard"
+                        <a href="/" title="Back to PeatGuard Home"
                             class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/50 hover:bg-emerald-950/80 text-amber-200 border border-white/25 transition inline-flex items-center gap-1">
                             <span>🏠 Home</span>
                         </a>
@@ -113,23 +113,23 @@
                         </span>
                     </div>
                     <span id="apiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800/40 text-slate-100 border border-white/30">
-                        Menghubungkan API...
+                        Connecting API...
                     </span>
                 </div>
-                <h1 class="text-lg font-bold tracking-tight">Kabupaten Pulang Pisau</h1>
+                <h1 class="text-lg font-bold tracking-tight">Pulang Pisau Regency</h1>
                 <p class="text-[11px] text-blue-100 mt-0.5 flex items-center gap-1">
-                    <span>📍 Kalimantan Tengah • Kawasan Eks-PLG</span>
+                    <span>📍 Central Kalimantan • Ex-MRP Peatland Zone</span>
                 </p>
                 <div class="mt-2.5 flex items-center gap-3 text-[11px] text-blue-50 bg-black/15 p-1.5 rounded-lg">
                     <span class="flex items-center gap-1 font-medium">🛰️ CHIRPS + GEFS Near Real-Time</span>
                     <span>•</span>
-                    <span id="overviewGridCount">251 Grid Pantau</span>
+                    <span id="overviewGridCount">251 Grids</span>
                     <span>•</span>
-                    <span id="overviewHighRisk" class="text-amber-300 font-semibold">0 Rawan</span>
+                    <span id="overviewHighRisk" class="text-amber-300 font-semibold">0 Critical</span>
                 </div>
             </div>
 
-            <!-- Action Buttons (Home, Fire Priority, Waqf) -->
+            <!-- Action Buttons (Home, High-Risk Filter, Waqf) -->
             <div class="p-3 grid grid-cols-3 gap-2 border-b border-slate-100 text-center">
                 <a href="/" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
                     <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white flex items-center justify-center mb-1 transition">
@@ -137,7 +137,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                         </svg>
                     </div>
-                    <span class="text-[10px] font-medium text-slate-600">Beranda</span>
+                    <span class="text-[10px] font-medium text-slate-600">Home</span>
                 </a>
 
                 <button onclick="toggleRescuePriority()" id="btnActionPriority" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
@@ -146,7 +146,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                         </svg>
                     </div>
-                    <span class="text-[10px] font-medium text-slate-600">Tolong Cepat</span>
+                    <span class="text-[10px] font-medium text-slate-600">High-Risk Filter</span>
                 </button>
 
                 <button onclick="openWaqfSimulator()" class="flex flex-col items-center p-1.5 rounded-xl hover:bg-slate-50 transition group">
@@ -155,11 +155,11 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
                     </div>
-                    <span class="text-[10px] font-medium text-slate-600">Simulasi Wakaf</span>
+                    <span class="text-[10px] font-medium text-slate-600">Waqf Scheme</span>
                 </button>
             </div>
 
-            <!-- Detail Grid Terpilih -->
+            <!-- Selected Grid Details -->
             <div class="p-3 text-xs space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
@@ -167,33 +167,33 @@
                         Grid: <span id="selectedGridId" class="font-mono text-blue-600">113.55_-2.80</span>
                     </span>
                     <span id="gridClassBadge" class="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-amber-100 text-amber-800">
-                        Kelas: DF
+                        Class: DF
                     </span>
                 </div>
 
-                <!-- Nilai TMAT & PFVI -->
+                <!-- TMAT & PFVI Metrics -->
                 <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                     <div>
                         <span class="text-[10px] text-slate-400 block">TMAT (<span id="lblDate">2019-05-10</span>)</span>
                         <span id="selectedGridTmat" class="text-sm font-bold text-slate-800">-0.32 m</span>
                     </div>
                     <div>
-                        <span class="text-[10px] text-slate-400 block">Indeks Kerentanan Api</span>
-                        <span id="selectedGridPfvi" class="text-sm font-bold text-emerald-600">61.0 (Rendah)</span>
+                        <span class="text-[10px] text-slate-400 block">Fire Vulnerability (PFVI)</span>
+                        <span id="selectedGridPfvi" class="text-sm font-bold text-emerald-600">61.0 (Low)</span>
                     </div>
                     <div>
-                        <span class="text-[10px] text-slate-400 block">Curah Hujan (CH)</span>
-                        <span id="selectedGridCH" class="text-xs font-semibold text-slate-700">0.0 mm/hr</span>
+                        <span class="text-[10px] text-slate-400 block">Rainfall (P)</span>
+                        <span id="selectedGridCH" class="text-xs font-semibold text-slate-700">0.0 mm/day</span>
                     </div>
                     <div>
-                        <span class="text-[10px] text-slate-400 block">Evapotranspirasi (ET₀)</span>
-                        <span id="selectedGridETO" class="text-xs font-semibold text-slate-700">4.12 mm/hr</span>
+                        <span class="text-[10px] text-slate-400 block">Evapotranspiration (ET₀)</span>
+                        <span id="selectedGridETO" class="text-xs font-semibold text-slate-700">4.12 mm/day</span>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
                     <button onclick="toggleDrawer('leftDrawer')" class="w-full py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-                        <span>📊 Buka Simulasi Hidrologi Grid</span>
+                        <span>📊 Open Grid Hydrology Panel</span>
                     </button>
                 </div>
             </div>
@@ -205,7 +205,7 @@
         <div class="flex items-center gap-2 pointer-events-auto">
             <button onclick="toggleMapFeaturesMenu()" id="btnToggleFeatures"
                 class="gmap-pill px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-2 text-slate-800">
-                <span>🎛️ Fitur Peta</span>
+                <span>🎛️ Map Layers</span>
                 <span id="mapFeatureSummary" class="text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">TMAT • 2019-05-10</span>
                 <svg id="featuresChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
@@ -214,9 +214,9 @@
         </div>
 
         <div id="mapFeaturesMenu" class="hidden w-full overflow-x-auto flex flex-wrap items-center gap-2 pb-1 pointer-events-auto">
-            <!-- Layer Utama TMAT / PFVI -->
+            <!-- Primary Layer TMAT / PFVI -->
             <button onclick="switchLayer('tmat')" id="btn-tmat" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
-                <span>💧 TMAT (Muka Air)</span>
+                <span>💧 TMAT (Water Table)</span>
             </button>
             <button onclick="switchLayer('pfvi')" id="btn-pfvi" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
                 <span>🔥 PFVI (0–300)</span>
@@ -224,14 +224,14 @@
 
             <div class="h-4 w-px bg-slate-300 mx-0.5"></div>
 
-            <!-- Batas Resmi Kabupaten Pulang Pisau -->
+            <!-- Official Pulang Pisau Administrative Boundary -->
             <button onclick="toggleBoundary()" id="btn-boundary-toggle" class="gmap-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-slate-700">
-                <span>🗺️ Batas Pulang Pisau</span>
+                <span>🗺️ Pulang Pisau Boundary</span>
             </button>
 
-            <!-- Prioritas Tolong Cepat Filter -->
+            <!-- High-Risk Priority Filter -->
             <button onclick="toggleRescuePriority()" id="btn-priority-toggle" class="gmap-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 text-rose-700 bg-rose-50 border-rose-200">
-                <span>🎯 Prioritas Tolong Cepat</span>
+                <span>🎯 Critical Risk Filter</span>
             </button>
 
             <!-- Date Picker Pill -->
@@ -250,17 +250,17 @@
                 class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1">
                 <span>🗺️ OpenStreetMap</span>
             </button>
-            <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="Google Satellite Resolusi Tinggi"
+            <button onclick="switchBasemap('satellite')" id="btn-bm-satellite" title="High-Resolution Google Satellite"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
-                <span>🛰️ Satelit Google</span>
+                <span>🛰️ Google Satellite</span>
             </button>
-            <button onclick="switchBasemap('google')" id="btn-bm-google" title="Google Maps Jalan"
+            <button onclick="switchBasemap('google')" id="btn-bm-google" title="Google Maps Street"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
                 <span>📍 Google Maps</span>
             </button>
-            <button onclick="switchBasemap('dark')" id="btn-bm-dark" title="Peta Gelap Esri"
+            <button onclick="switchBasemap('dark')" id="btn-bm-dark" title="Esri Dark Gray Canvas"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition flex items-center gap-1">
-                <span>🌙 Gelap</span>
+                <span>🌙 Dark Mode</span>
             </button>
         </div>
         <button onclick="toggleBasemapMenu()" id="btnToggleBasemap"
@@ -273,43 +273,43 @@
         </button>
     </div>
 
-    <!-- 5. PANEL KANAN: SIMULASI HIDROLOGI 1 GRID (DRAWER) -->
+    <!-- 5. RIGHT PANEL: 1-GRID HYDROLOGY & SCENARIO SIMULATOR (DRAWER) -->
     <aside id="leftDrawer" class="hidden fixed top-16 right-3 bottom-16 w-80 md:w-96 z-30 gmap-card p-4 overflow-y-auto flex flex-col gap-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <div>
-                <h2 class="text-xs font-bold uppercase tracking-wider text-blue-600">Simulasi Hidrologi 1 Grid</h2>
-                <p class="text-[10px] text-slate-500">Hooijer & Vernimmen (2026) • ET₀ Hargreaves–Samani</p>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-blue-600">1-Grid Hydrology Monitor</h2>
+                <p class="text-[10px] text-slate-500">Hooijer &amp; Vernimmen (2026) • Hargreaves–Samani ET₀</p>
             </div>
             <button onclick="toggleDrawer('leftDrawer')" class="text-slate-400 hover:text-slate-600 p-1">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <!-- Mode Tab: Data Aktual (Default) vs Simulasi Skenario -->
+        <!-- Mode Tabs: Actual Data (Default) vs Scenario Simulation -->
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
             <button type="button" onclick="switchHydrologyTab('actual')" id="tabHydroActual"
                 class="py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1">
-                <span>📊 Data Aktual</span>
+                <span>📊 Actual Data</span>
             </button>
             <button type="button" onclick="switchHydrologyTab('scenario')" id="tabHydroScenario"
                 class="py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
-                <span>🎛️ Simulasi Skenario</span>
+                <span>🎛️ Scenario Simulator</span>
             </button>
         </div>
 
-        <!-- Ringkasan Grid Aktif -->
+        <!-- Active Grid Summary -->
         <div id="actualGridMeta" class="bg-blue-50/70 border border-blue-100 rounded-xl px-3 py-2 text-[11px] flex items-center justify-between">
             <div>
                 <span class="font-bold text-slate-800">Grid <span id="hydroMetaGrid" class="font-mono text-blue-700">113.55_-2.80</span></span>
                 <span id="hydroMetaClass" class="ml-1.5 px-1.5 py-0.5 rounded bg-white text-[10px] font-semibold text-amber-800 border border-amber-200">DF</span>
             </div>
-            <span id="hydroMetaSource" class="text-[10px] font-medium text-blue-700">TMAT &amp; PFVI Harian</span>
+            <span id="hydroMetaSource" class="text-[10px] font-medium text-blue-700">Daily TMAT &amp; PFVI</span>
         </div>
 
-        <!-- Parameter Simulasi (Ditampilkan pada Tab Simulasi Skenario) -->
+        <!-- Scenario Parameters (Shown in Scenario Simulator Tab) -->
         <div id="scenarioControlsBox" class="hidden space-y-2.5 text-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-700">Parameter Interaktif</span>
+                <span class="text-[11px] font-bold text-slate-700">Interactive Parameters</span>
                 <button onclick="resetSimParams()" class="text-[10px] text-blue-600 hover:underline font-semibold">Reset Baseline</button>
             </div>
 
@@ -327,7 +327,7 @@
 
             <div>
                 <div class="flex justify-between text-[11px] mb-0.5">
-                    <span class="text-slate-600">TMAT Awal (WTD<sub>t-1</sub>)</span>
+                    <span class="text-slate-600">Initial TMAT (WTD<sub>t-1</sub>)</span>
                     <span id="valInitWtd" class="font-mono text-blue-600 font-bold">-0.30 m</span>
                 </div>
                 <input type="range" id="paramInitWtd" min="-1.50" max="0.20" step="0.01" value="-0.30" oninput="runGridSimulation()"
@@ -336,22 +336,22 @@
 
             <div>
                 <div class="flex justify-between text-[11px] mb-0.5">
-                    <span class="text-slate-600">Faktor Aliran / Drainase (WF)</span>
+                    <span class="text-slate-600">Drainage / Flow Factor (WF)</span>
                     <span id="valWfMult" class="font-mono text-blue-600 font-bold">1.00×</span>
                 </div>
                 <input type="range" id="paramWfMult" min="0.30" max="1.70" step="0.05" value="1.00" oninput="runGridSimulation()"
                     class="w-full accent-blue-600 cursor-pointer h-1.5 bg-slate-200 rounded-lg">
                 <div class="flex justify-between text-[9px] text-slate-400">
-                    <span>0.3× (Sekat Kanal)</span><span>1.0× (Baseline)</span><span>1.7× (Terdrainase)</span>
+                    <span>0.3× (Canal Blocked)</span><span>1.0× (Baseline)</span><span>1.7× (Drained)</span>
                 </div>
             </div>
         </div>
 
-        <!-- Grafik Chart.js -->
+        <!-- Chart.js Graph -->
         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex-1 min-h-[210px] flex flex-col">
             <div class="flex items-center justify-between mb-1.5">
-                <span id="hydroChartTitle" class="text-[10px] font-bold text-slate-700">Data Aktual Harian: TMAT &amp; PFVI</span>
-                <span class="text-[9px] text-rose-600 font-semibold">Ambang Kritis: -0.40m</span>
+                <span id="hydroChartTitle" class="text-[10px] font-bold text-slate-700">Daily Actual Data: TMAT &amp; PFVI</span>
+                <span class="text-[9px] text-rose-600 font-semibold">Critical Threshold: -0.40m</span>
             </div>
             <div class="relative flex-1 w-full">
                 <canvas id="tmatChart"></canvas>
@@ -403,9 +403,9 @@
 
         const BASEMAP_LABELS = {
             osm: 'OpenStreetMap',
-            satellite: 'Satelit Google',
+            satellite: 'Google Satellite',
             google: 'Google Maps',
-            dark: 'Gelap'
+            dark: 'Dark Mode'
         };
 
         function switchBasemap(mode) {
@@ -476,10 +476,10 @@
 
         function getPfviLabel(val) {
             if (val === null || val === undefined) return 'No Data';
-            if (val <= 75) return 'Rendah';
-            if (val <= 150) return 'Sedang';
-            if (val <= 225) return 'Tinggi';
-            return 'Ekstrem';
+            if (val <= 75) return 'Low';
+            if (val <= 150) return 'Moderate';
+            if (val <= 225) return 'High';
+            return 'Extreme';
         }
 
         async function initApp() {
@@ -488,13 +488,13 @@
             const badge = document.getElementById('apiStatusBadge');
             const dp = document.getElementById('datePicker');
 
-            // Cek status backend (Supabase vs Lokal) dan tanggal data terbaru
+            // Check backend status (Supabase vs Local Parquet) & latest date
             try {
                 const hRes = await fetch(`${API_BASE}/api/health`);
                 if (hRes.ok) {
                     const health = await hRes.json();
-                    const modeLabel = health.backend === 'supabase' ? 'Supabase Cloud' : 'Parquet Lokal';
-                    badge.textContent = `API Terhubung (${modeLabel})`;
+                    const modeLabel = health.backend === 'supabase' ? 'Supabase Cloud' : 'Local Parquet';
+                    badge.textContent = `API Connected (${modeLabel})`;
                     badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 border border-emerald-300/40';
                     if (health.latest_date) {
                         dp.max = health.latest_date;
@@ -505,7 +505,7 @@
                     if (health.min_date) dp.min = health.min_date;
                 }
             } catch (e) {
-                badge.textContent = 'Mode Offline (Fallback)';
+                badge.textContent = 'Offline Mode (Fallback)';
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 border border-amber-300/40';
             }
 
@@ -516,7 +516,7 @@
                 geojsonData = await res.json();
             } catch (err) {
                 geojsonData = buildFallbackGeoJSON();
-                badge.textContent = 'Mode Offline (Fallback)';
+                badge.textContent = 'Offline Mode (Fallback)';
                 badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-100 border border-amber-300/40';
             }
 
@@ -593,8 +593,8 @@
 
                 const gridCount = geojsonData?.features?.length ?? tmatJson.data?.length ?? 251;
                 const vulnCount = tmatJson.summary?.vulnerable_grids ?? 0;
-                document.getElementById('overviewGridCount').textContent = `${gridCount} Grid Pantau`;
-                document.getElementById('overviewHighRisk').textContent = `${vulnCount} Rawan Kritis`;
+                document.getElementById('overviewGridCount').textContent = `${gridCount} Grids`;
+                document.getElementById('overviewHighRisk').textContent = `${vulnCount} Critical`;
             } catch (e) {
                 currentTmatMap = { '113.55_-2.80': { grid_id: '113.55_-2.80', tmat: -0.32, ch: 0, eto: 4.12, kelas_gambut: 'DF' } };
                 currentPfviMap = { '113.55_-2.80': 61.01 };
@@ -675,11 +675,11 @@
             const pVal = currentPfviMap[selectedGridId];
 
             document.getElementById('selectedGridId').textContent = selectedGridId;
-            document.getElementById('gridClassBadge').textContent = `Kelas: ${tRow?.kelas_gambut || 'DF'}`;
+            document.getElementById('gridClassBadge').textContent = `Class: ${tRow?.kelas_gambut || 'DF'}`;
             document.getElementById('selectedGridTmat').textContent = tRow ? `${tRow.tmat.toFixed(2)} m` : '-0.32 m';
             document.getElementById('selectedGridPfvi').textContent = pVal !== undefined ? `${pVal.toFixed(1)} (${getPfviLabel(pVal)})` : '-';
-            document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/hr` : '0.0 mm/hr';
-            document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/hr` : '-';
+            document.getElementById('selectedGridCH').textContent = tRow ? `${tRow.ch.toFixed(1)} mm/day` : '0.0 mm/day';
+            document.getElementById('selectedGridETO').textContent = tRow ? `${tRow.eto.toFixed(2)} mm/day` : '-';
         }
 
         function searchGrid(query) {
@@ -716,7 +716,7 @@
                     return;
                 }
             }
-            alert(`Grid / Lokasi "${query}" tidak ditemukan.`);
+            alert(`Grid / Location "${query}" not found.`);
         }
 
         // TOGGLE FUNCTIONS
@@ -814,12 +814,12 @@
                 btnAct.className = 'py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1';
                 btnScen.className = 'py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
                 controls.classList.add('hidden');
-                titleEl.textContent = 'Data Aktual Harian: TMAT & PFVI';
+                titleEl.textContent = 'Daily Actual Data: TMAT & PFVI';
             } else {
                 btnAct.className = 'py-1.5 px-2 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
                 btnScen.className = 'py-1.5 px-2 rounded-lg font-semibold bg-white text-blue-600 shadow-sm transition flex items-center justify-center gap-1';
                 controls.classList.remove('hidden');
-                titleEl.textContent = 'Grafik TMAT: Baseline vs Simulasi';
+                titleEl.textContent = 'TMAT Chart: Baseline vs Scenario';
             }
             runGridSimulation();
         }
@@ -911,7 +911,7 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: 'TMAT Aktual (m)',
+                            label: 'Actual TMAT (m)',
                             data: tmatData,
                             yAxisID: 'y',
                             borderColor: '#0284c7',
@@ -922,7 +922,7 @@
                             pointRadius: 2
                         },
                         {
-                            label: 'PFVI Aktual (0–300)',
+                            label: 'Actual PFVI (0–300)',
                             data: pfviData,
                             yAxisID: 'y1',
                             borderColor: '#ea580c',
@@ -933,7 +933,7 @@
                             pointRadius: 2
                         },
                         {
-                            label: 'Kritis (-0.40m)',
+                            label: 'Critical (-0.40m)',
                             data: labels.map(() => -0.40),
                             yAxisID: 'y',
                             borderColor: 'rgba(239, 68, 68, 0.7)',
@@ -981,7 +981,7 @@
                     labels: labels,
                     datasets: [
                         {
-                            label: 'Simulasi (Skenario)',
+                            label: 'Scenario Simulation',
                             data: simData,
                             borderColor: '#1a73e8',
                             backgroundColor: 'rgba(26, 115, 232, 0.12)',
@@ -991,7 +991,7 @@
                             pointRadius: 1.5
                         },
                         {
-                            label: 'Baseline Historis',
+                            label: 'Historical Baseline',
                             data: baselineData,
                             borderColor: '#94a3b8',
                             borderDash: [4, 4],
@@ -1000,7 +1000,7 @@
                             pointRadius: 0
                         },
                         {
-                            label: 'Kritis (-0.40m)',
+                            label: 'Critical (-0.40m)',
                             data: labels.map(() => -0.40),
                             borderColor: 'rgba(239, 68, 68, 0.7)',
                             borderWidth: 1,
@@ -1025,18 +1025,18 @@
             if (activeBaseLayer === 'tmat') {
                 leg.innerHTML = `
                     <span class="font-bold text-slate-700">TMAT:</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0ea5e9"></i> Basah (>-0.2m)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></i> Waspada (-0.2 s.d -0.4m)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ef4444"></i> Kritis (<-0.4m)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#7f1d1d"></i> Sangat Kering (<-0.6m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0ea5e9"></i> Wet (>-0.2m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f59e0b"></i> Caution (-0.2 to -0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#ef4444"></i> Critical (<-0.4m)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#7f1d1d"></i> Severe Dry (<-0.6m)</span>
                 `;
             } else {
                 leg.innerHTML = `
                     <span class="font-bold text-slate-700">PFVI:</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#22c55e"></i> Rendah (0–75)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#eab308"></i> Sedang (>75–150)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f97316"></i> Tinggi (>150–225)</span>
-                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#dc2626"></i> Ekstrem (>225–300)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#22c55e"></i> Low (0–75)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#eab308"></i> Moderate (>75–150)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#f97316"></i> High (>150–225)</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#dc2626"></i> Extreme (>225–300)</span>
                 `;
             }
         }
