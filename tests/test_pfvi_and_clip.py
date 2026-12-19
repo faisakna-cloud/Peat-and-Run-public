@@ -58,6 +58,8 @@ def test_landing_and_map_routes():
     assert res_home.status_code == 200
     assert "PeatGuard" in res_home.text
     assert "Protect Before the Flames." in res_home.text
+    assert "How Our Idea Works" in res_home.text
+    assert "P-B_kSnBH1E" in res_home.text
     assert "map.html" in res_home.text
     assert "Badan Informasi Geospasial" not in res_home.text
     assert "Monitoring Grids" not in res_home.text

@@ -284,22 +284,50 @@
                 </article>
             </div>
 
-            <!-- Methodology Strip -->
-            <div id="methodology" class="mt-14 rounded-2xl bg-forest-950/60 border border-olivegold-400/20 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                <div class="max-w-2xl">
-                    <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-olivegold-400">Methodology Pipeline</span>
-                    <h3 class="font-display font-bold text-xl text-white mt-1">
-                        Data Pipeline: Historical 2001&ndash;2019 + Dynamical.org Near Real-Time
-                    </h3>
-                    <p class="text-sm text-slate-300 mt-2 leading-relaxed">
-                        Historical grid archives are combined with automated daily CHIRPS v3 and NOAA GEFS extraction via <span class="text-white font-medium">dynamical.org</span>, spatially interpolated across peatland polygons clipped precisely to the Pulang Pisau boundary, and served from Supabase for real-time analysis.
-                    </p>
+            <!-- Methodology & Video Section -->
+            <div id="methodology" class="mt-14 rounded-2xl bg-forest-950/70 border border-olivegold-400/20 p-6 sm:p-8 lg:p-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-5 space-y-4">
+                        <span class="inline-block text-[11px] font-bold uppercase tracking-[0.2em] text-olivegold-400">
+                            Methodology &amp; Walkthrough
+                        </span>
+                        <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight">
+                            How Our Idea Works
+                        </h3>
+                        <p class="text-xs font-semibold text-olivegold-400/95 tracking-wide">
+                            Data Pipeline: Historical 2001&ndash;2019 + Dynamical.org Near Real-Time
+                        </p>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Historical grid archives are combined with automated daily CHIRPS v3 and NOAA GEFS extraction via <span class="text-white font-medium">dynamical.org</span>, spatially interpolated across peatland polygons clipped precisely to the Pulang Pisau boundary, and served from Supabase for real-time analysis.
+                        </p>
+                        <div class="pt-2 flex flex-wrap items-center gap-3">
+                            <a href="map.html"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-olivegold-400 text-forest-950 hover:brightness-105 transition shadow-lg">
+                                <span>Explore Interactive Map</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                            <a href="https://youtu.be/P-B_kSnBH1E?si=L4TZmTGQHwnAmj2h" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-200 border border-white/25 hover:bg-white/10 transition">
+                                <span>Watch on YouTube</span>
+                                <span aria-hidden="true">&#8599;</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        <div class="aspect-video w-full rounded-xl overflow-hidden border border-olivegold-400/30 shadow-2xl bg-black">
+                            <iframe
+                                class="w-full h-full"
+                                src="https://www.youtube.com/embed/P-B_kSnBH1E?rel=0"
+                                title="PeatGuard — How Our Idea Works"
+                                loading="lazy"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+                    </div>
                 </div>
-                <a href="map.html"
-                    class="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-olivegold-400 text-forest-950 hover:brightness-105 transition shadow-lg">
-                    <span>Explore Interactive Map</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
             </div>
         </div>
     </section>
