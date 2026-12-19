@@ -35,7 +35,19 @@ def _open_icechunk_zarr(collection_id: str) -> xr.Dataset:
     with urllib.request.urlopen(req, timeout=20) as res:
         meta = json.loads(res.read().decode("utf-8"))
     href = meta["assets"]["icechunk-https"]["href"]
-    repo = icechunk.Repository.open(icechunk.http_storage(href))
+    if hasattr(icechunk, "http_storage"):
+        storage = icechunk.http_storage(href)
+    else:
+        # Fallback untuk icechunk 1.x (Python 3.11) via S3 anonymous storage
+        from urllib.parse import urlparse
+
+        parsed = urlparse(href)
+        host_parts = parsed.netloc.split(".")
+        bucket = host_parts[0]
+        region = host_parts[2] if len(host_parts) > 3 and host_parts[1] == "s3" else "us-west-2"
+        prefix = parsed.path.lstrip("/")
+        storage = icechunk.s3_storage(bucket=bucket, prefix=prefix, region=region, anonymous=True)
+    repo = icechunk.Repository.open(storage)
     session = repo.readonly_session("main")
     return xr.open_zarr(session.store, consolidated=False)
 
