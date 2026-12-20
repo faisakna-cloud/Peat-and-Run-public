@@ -83,6 +83,9 @@ def test_landing_and_map_routes():
     assert "switchHydrologyTab" in res_map.text
     assert "syncSimParamsFromGrid" in res_map.text
     assert "renderActualChart" in res_map.text
+    assert "10 Lokasi Prioritas" in res_map.text
+    assert "renderTopPriorityLocations" in res_map.text
+    assert "focusPriorityGrid" in res_map.text
     assert "toggleContourMode" not in res_map.text
     assert "toggleRoadsOverlay" not in res_map.text
 

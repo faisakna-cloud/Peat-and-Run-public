@@ -359,6 +359,57 @@
         </div>
     </aside>
 
+    <!-- 6B. BOTTOM-RIGHT COLLAPSIBLE PANEL: 10 LOKASI PRIORITAS -->
+    <div id="priorityPanelWrapper" class="fixed bottom-14 right-3 z-20 flex flex-col items-end gap-2 pointer-events-auto max-w-[94vw]">
+        <div id="priorityLocationsCard" class="gmap-card w-[330px] sm:w-[400px] overflow-hidden flex flex-col shadow-xl">
+            <!-- Header -->
+            <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-start justify-between gap-2 bg-white">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>📋</span>
+                        <span>10 Lokasi Prioritas</span>
+                    </h3>
+                    <p class="text-[10px] text-slate-500 leading-snug mt-0.5">
+                        Prioritas penanganan gambut multi-faktor (tMAT, PFVI, riwayat kebakaran 2001–sekarang, dan kanal)
+                    </p>
+                </div>
+                <button type="button" onclick="togglePriorityLocationsPanel()" title="Tutup / Lipat Panel"
+                    class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="max-h-56 overflow-y-auto bg-white">
+                <table class="w-full text-left border-collapse text-[11px]">
+                    <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold">
+                        <tr>
+                            <th class="py-1.5 pl-3 pr-1.5">#</th>
+                            <th class="py-1.5 px-1.5">Grid ID</th>
+                            <th class="py-1.5 px-1.5">PFVI &amp; Kategori</th>
+                            <th class="py-1.5 pl-1.5 pr-3 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="priorityLocationsBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="4" class="py-4 text-center text-slate-400 text-[11px]">Memuat data prioritas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <button type="button" onclick="togglePriorityLocationsPanel()" id="btnTogglePriorityPanel"
+            class="gmap-card px-3.5 py-1.5 flex items-center gap-2 text-xs font-semibold text-slate-800 hover:bg-white transition">
+            <span>📋 10 Lokasi Prioritas</span>
+            <svg id="priorityPanelChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </button>
+    </div>
+
     <!-- 7. BOTTOM BAR: LEGENDA & STATUS AKSES CEPAT -->
     <footer class="fixed bottom-3 right-3 z-20 gmap-card px-4 py-2 flex flex-wrap items-center gap-3 text-xs">
         <div id="legendContainer" class="flex flex-wrap items-center gap-2.5 text-[11px]"></div>
@@ -369,7 +420,7 @@
 
         // 1. BASEMAPS DEFINITION (OpenStreetMap, Google Satellite, Google Maps, Esri Dark)
         const map = L.map('map', { zoomControl: false }).setView([-2.85, 113.88], 9);
-        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        L.control.zoom({ position: 'topright' }).addTo(map);
 
         // Basemap 1: OpenStreetMap Standar (Seperti Geospectra)
         const osmBasemap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -450,6 +501,7 @@
 
         let geojsonData = null;
         let geojsonLayer = null;
+        let gridLayersById = {};
         let boundaryLayer = null;
 
         let currentTmatMap = {};
@@ -523,6 +575,12 @@
             // Load Batas Resmi Kabupaten Pulang Pisau
             await loadBoundary();
 
+            if (window.innerWidth < 768) {
+                const card = document.getElementById('priorityLocationsCard');
+                const chev = document.getElementById('priorityPanelChevron');
+                if (card) card.classList.add('hidden');
+                if (chev) chev.classList.add('rotate-180');
+            }
             await loadSpatialData();
         }
 
@@ -602,6 +660,7 @@
 
             renderSpatialVisuals();
             updateSelectedGridPanel();
+            renderTopPriorityLocations();
             syncSimParamsFromGrid();
             runGridSimulation();
         }
@@ -613,11 +672,13 @@
         // RENDER KOTAK GRID (POLYGON)
         function renderGridPolygonLayer() {
             if (geojsonLayer) map.removeLayer(geojsonLayer);
+            gridLayersById = {};
 
             geojsonLayer = L.geoJSON(geojsonData, {
                 filter: (feature) => {
                     if (!filterRescuePriority) return true;
                     const gid = feature.properties.grid_id;
+                    if (gid === selectedGridId) return true;
                     const tRow = currentTmatMap[gid];
                     const pVal = currentPfviMap[gid];
                     const isHighRisk = (tRow && tRow.tmat <= -0.40) || (pVal && pVal > 150);
@@ -649,14 +710,17 @@
                     const gid = feature.properties.grid_id;
                     const tRow = currentTmatMap[gid];
                     const pVal = currentPfviMap[gid];
+                    gridLayersById[gid] = layer;
 
-                    layer.bindTooltip(`
+                    const popupHtml = `
                         <div class="text-xs font-sans">
-                            <strong class="text-blue-600">Grid: ${gid}</strong> (${tRow?.kelas_gambut || 'DF'})<br>
-                            TMAT: <strong>${tRow ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
-                            PFVI: <strong>${pVal !== undefined ? pVal.toFixed(1) + ' (' + getPfviLabel(pVal) + ')' : 'N/A'}</strong>
+                            <strong class="text-blue-600">Grid: ${gid}</strong> (${tRow?.kelas_gambut || feature.properties.kelas_gambut || 'DF'})<br>
+                            TMAT: <strong>${tRow && tRow.tmat !== null ? tRow.tmat.toFixed(2) + ' m' : 'N/A'}</strong><br>
+                            PFVI: <strong>${pVal !== undefined && pVal !== null ? pVal.toFixed(1) + ' (' + getPfviLabelId(pVal) + ')' : 'N/A'}</strong>
                         </div>
-                    `, { sticky: true });
+                    `;
+                    layer.bindTooltip(popupHtml, { sticky: true });
+                    layer.bindPopup(popupHtml);
 
                     layer.on('click', () => {
                         selectedGridId = gid;
@@ -668,6 +732,123 @@
                     });
                 }
             }).addTo(map);
+        }
+
+        function getPfviLabelId(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'N/A';
+            if (val <= 75) return 'Rendah';
+            if (val <= 150) return 'Sedang';
+            if (val <= 225) return 'Tinggi';
+            return 'Ekstrem';
+        }
+
+        function getPfviBadgeClassId(val) {
+            if (val === null || val === undefined || isNaN(val)) return 'bg-slate-100 text-slate-600';
+            if (val > 150) return 'bg-rose-100 text-rose-800 border border-rose-200';
+            if (val > 75) return 'bg-yellow-200 text-yellow-900 border border-yellow-300';
+            return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+        }
+
+        function togglePriorityLocationsPanel() {
+            const card = document.getElementById('priorityLocationsCard');
+            const chev = document.getElementById('priorityPanelChevron');
+            if (card) card.classList.toggle('hidden');
+            if (chev) chev.classList.toggle('rotate-180');
+        }
+
+        function renderTopPriorityLocations() {
+            const tbody = document.getElementById('priorityLocationsBody');
+            if (!tbody) return;
+
+            const gridIds = geojsonData?.features?.length
+                ? geojsonData.features.map(f => f.properties.grid_id)
+                : Object.keys(currentTmatMap);
+
+            const items = gridIds.map(gid => {
+                const tRow = currentTmatMap[gid];
+                const pVal = currentPfviMap[gid];
+                const pfviNum = (pVal !== undefined && pVal !== null && !isNaN(Number(pVal))) ? Number(pVal) : -1;
+                const tmatNum = (tRow && tRow.tmat !== undefined && tRow.tmat !== null && !isNaN(Number(tRow.tmat))) ? Number(tRow.tmat) : 0;
+                return { grid_id: gid, pfvi: pfviNum, tmat: tmatNum };
+            }).filter(item => item.pfvi >= 0 || currentTmatMap[item.grid_id]);
+
+            // Urutkan berdasarkan prioritas kerentanan: PFVI tertinggi, lalu TMAT terdalam (paling negatif)
+            items.sort((a, b) => {
+                if (b.pfvi !== a.pfvi) return b.pfvi - a.pfvi;
+                return a.tmat - b.tmat;
+            });
+
+            const top10 = items.slice(0, 10);
+            if (top10.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-400">Data prioritas tidak tersedia untuk tanggal ini.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = top10.map((item, idx) => {
+                const hasPfvi = item.pfvi >= 0;
+                const cat = hasPfvi ? getPfviLabelId(item.pfvi) : 'N/A';
+                const badgeCls = hasPfvi ? getPfviBadgeClassId(item.pfvi) : 'bg-slate-100 text-slate-600';
+                const scoreText = hasPfvi ? `${item.pfvi.toFixed(1)} • ${cat}` : `TMAT ${item.tmat.toFixed(2)}m`;
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2 pl-3 pr-1.5 font-bold text-slate-700">#${idx + 1}</td>
+                        <td class="py-2 px-1.5 font-mono text-slate-800">${item.grid_id}</td>
+                        <td class="py-2 px-1.5">
+                            <span class="inline-block px-2 py-0.5 rounded-md font-semibold text-[10px] ${badgeCls}">${scoreText}</span>
+                        </td>
+                        <td class="py-2 pl-1.5 pr-3 text-right">
+                            <button type="button" onclick="focusPriorityGrid('${item.grid_id}')"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 text-slate-700 font-semibold text-[10px] transition">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                <span>Fokus</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function focusPriorityGrid(gid) {
+            selectedGridId = gid;
+
+            // Cari koordinat centroid grid
+            let lat = null, lon = null;
+            const feat = geojsonData?.features?.find(f => f.properties.grid_id === gid);
+            if (feat) {
+                if (feat.properties.latitude !== undefined && feat.properties.longitude !== undefined) {
+                    lat = Number(feat.properties.latitude);
+                    lon = Number(feat.properties.longitude);
+                } else if (feat.geometry?.coordinates?.[0]?.length) {
+                    const ring = feat.geometry.coordinates[0];
+                    lat = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+                    lon = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+                }
+            } else if (gid.includes('_')) {
+                const parts = gid.split('_');
+                lon = parseFloat(parts[0]);
+                lat = parseFloat(parts[1]);
+            }
+
+            if (lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon)) {
+                map.setView([lat, lon], 11, { animate: true });
+            }
+
+            // Pastikan panel kondisi lokasi kiri terlihat & terbarui
+            const infoCard = document.getElementById('infoCard');
+            const chevronIcon = document.getElementById('chevronIcon');
+            if (infoCard) infoCard.classList.remove('hidden');
+            if (chevronIcon) chevronIcon.classList.remove('rotate-180');
+
+            renderSpatialVisuals();
+            if (gridLayersById[gid]) {
+                gridLayersById[gid].openPopup();
+            }
+            updateSelectedGridPanel();
+            syncSimParamsFromGrid();
+            runGridSimulation();
         }
 
         function updateSelectedGridPanel() {
