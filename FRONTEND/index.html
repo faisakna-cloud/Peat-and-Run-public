@@ -158,6 +158,55 @@
                 transform: translateX(-50%);
             }
         }
+        /* PeatGuard Hero Shimmer & Subtle Sparkles */
+        .peatguard-shimmer {
+            background: linear-gradient(
+                110deg,
+                #FFFFFF 0%,
+                #FFFFFF 40%,
+                #FDE68A 48%,
+                #FFFBEB 50%,
+                #FDE68A 52%,
+                #FFFFFF 60%,
+                #FFFFFF 100%
+            );
+            background-size: 260% 100%;
+            background-position: 100% 0;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            filter: drop-shadow(0 0 16px rgba(253, 230, 138, 0.2)) drop-shadow(0 6px 24px rgba(0, 0, 0, 0.65));
+            animation: peatguardShine 5s ease-in-out infinite;
+        }
+        @keyframes peatguardShine {
+            0% {
+                background-position: 100% 0;
+            }
+            38% {
+                background-position: -60% 0;
+            }
+            100% {
+                background-position: -60% 0;
+            }
+        }
+        .hero-logo-glow {
+            filter: drop-shadow(0 0 20px rgba(253, 230, 138, 0.16)) drop-shadow(0 18px 35px rgba(0, 0, 0, 0.65));
+        }
+        .hero-sparkle {
+            position: absolute;
+            pointer-events: none;
+            color: #FFFBEB;
+            filter: drop-shadow(0 0 6px rgba(253, 230, 138, 0.85));
+            animation: sparkleTwinkle 5s ease-in-out infinite;
+        }
+        .hero-sparkle-delay {
+            animation-delay: 2.3s;
+        }
+        @keyframes sparkleTwinkle {
+            0%, 100% { opacity: 0.18; transform: scale(0.75) rotate(0deg); }
+            50% { opacity: 0.92; transform: scale(1.1) rotate(12deg); }
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-olivegold-400 selection:text-forest-950">
@@ -226,8 +275,15 @@
             </p>
 
             <!-- Shield Logo + Large Brand Title -->
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 mb-6">
-                <svg class="w-24 h-28 sm:w-28 sm:h-32 shrink-0 drop-shadow-[0_18px_35px_rgba(0,0,0,0.65)]" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <div class="relative flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 mb-6 px-4">
+                <svg class="hero-sparkle -top-1 left-2 sm:left-0 w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4L12 0Z"/>
+                </svg>
+                <svg class="hero-sparkle hero-sparkle-delay top-1 right-1 sm:-right-3 w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4L12 0Z"/>
+                </svg>
+
+                <svg class="hero-logo-glow w-24 h-28 sm:w-28 sm:h-32 shrink-0" viewBox="0 0 120 136" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M10 8H66C95 8 111 25 111 55C111 91 83 115 60 130C35 115 10 91 10 55V8Z" fill="#0E3224"/>
                     <path d="M20 18H65C87 18 100 31 100 55C100 84 77 104 60 116C40 104 20 84 20 55V18Z" fill="#F8FAFC"/>
                     <path d="M22 64C34 58 47 61 60 66C73 72 86 71 98 64V80C86 87 73 86 60 80C47 75 34 73 22 79V64Z" fill="#6E4223"/>
@@ -235,7 +291,7 @@
                     <path d="M20 18H65C87 18 100 31 100 55C100 84 77 104 60 116C40 104 20 84 20 55V18Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
                 </svg>
 
-                <h1 class="font-display font-extrabold text-5xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.65)]">
+                <h1 class="peatguard-shimmer font-display font-extrabold text-5xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight leading-none py-1">
                     PeatGuard
                 </h1>
             </div>
@@ -258,14 +314,11 @@
             </div>
         </div>
 
-        <!-- Bottom Row: Scroll Cue & Photo Attribution -->
-        <div class="max-w-7xl mx-auto w-full flex items-end justify-between text-xs text-slate-200/80 pt-2">
+        <!-- Bottom Row: Location Cue -->
+        <div class="max-w-7xl mx-auto w-full flex items-end justify-start text-xs text-slate-200/80 pt-2">
             <span class="hidden sm:inline-flex items-center gap-2 text-olivegold-400/90 font-medium">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 Pulang Pisau Peat Hydrological Unit, Central Kalimantan
-            </span>
-            <span class="ml-auto text-[11px] sm:text-xs text-slate-200/75 font-medium drop-shadow">
-                Central Kalimantan &mdash; Eric Hehl, 2016
             </span>
         </div>
     </section>
