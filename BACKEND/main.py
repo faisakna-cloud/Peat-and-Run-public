@@ -259,7 +259,7 @@ def get_tmat_by_date(date: str = Query("2019-05-10")):
         "name": "Tinggi Muka Air Tanah (TMAT)",
         "unit": "meter (m)",
         "resolution": "0.05° × 0.05° (~5 km)",
-        "source": "Historis 2001–2019 (CHIRPS v3, CHIRTS-ERA5) & Near Real-Time (dynamical.org CHIRPS + NOAA GEFS)",
+        "source": "Historis 2001–2019 (CHIRPS v3, CHIRTS-ERA5) & Near Real-Time (dynamical.org CHIRPS v3 / IMERG Late + Open-Meteo ERA5-Land)",
     }
 
     if USE_SUPABASE:

@@ -5,7 +5,7 @@ Alur kerja:
 2. Menentukan tanggal terakhir & kondisi awal (WTD, PFVI, CH, R0) tiap grid:
    - Dari Supabase (jika env SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY terpasang), atau
    - Dari DATA/Realtime_TMAT_PFVI.parquet / dataset historis 2001-2019.
-3. Menarik data cuaca harian dari dynamical.org (CHIRPS v3 + NOAA GEFS) via fetch_dynamical.py.
+3. Menarik data cuaca harian dari dynamical.org (CHIRPS v3 / IMERG Late) & Open-Meteo (ERA5-Land / ECMWF IFS) via fetch_dynamical.py.
 4. Menjalankan model/tmat_model.py (simulate_daily) dan model/pfvi_model.py (simulate_pfvi).
 5. Mengunggah (upsert) hasil ke Supabase dan/atau menyimpan ke DATA/Realtime_TMAT_PFVI.parquet.
 """
@@ -17,6 +17,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +30,11 @@ try:
 except ImportError:
     pass
 
-from model.fetch_dynamical import fetch_daily_weather_for_grids, get_latest_collection_date
+from model.fetch_dynamical import (
+    fetch_daily_weather_for_grids,
+    get_latest_collection_date,
+    get_open_meteo_era5_land_latest_date,
+)
 from model.pfvi_model import simulate_pfvi
 from model.tmat_model import simulate_daily
 
@@ -57,8 +62,37 @@ def load_tmat_params(params_path: Path = PARAMS_CSV) -> dict[str, dict[str, floa
     return out
 
 
+def _determine_rewind_start(eff_start: str, fb_pairs: list[tuple[str, str]]) -> str:
+    """Mundurkan eff_start ke tanggal fallback tertua bila sumber resmi sudah rilis."""
+    if not fb_pairs:
+        return eff_start
+
+    rain_fb = [dt for src, dt in fb_pairs if dt and src in ("imerg_late", "noaa_gefs_fallback")]
+    gefs_fb = [dt for src, dt in fb_pairs if dt and src == "noaa_gefs_fallback"]
+    temp_fb = [dt for src, dt in fb_pairs if dt and src.startswith("chirps_v3_")]
+
+    if rain_fb:
+        rain_min = min(rain_fb)
+        chirps_last = get_latest_collection_date("ucsb-chc-chirps-analysis-preliminary")
+        if rain_min <= chirps_last:
+            eff_start = min(eff_start, rain_min)
+        elif gefs_fb:
+            imerg_last = get_latest_collection_date("nasa-imerg-analysis-late")
+            gefs_min = min(gefs_fb)
+            if gefs_min <= imerg_last:
+                eff_start = min(eff_start, gefs_min)
+
+    if temp_fb:
+        temp_min = min(temp_fb)
+        era5_last = get_open_meteo_era5_land_latest_date()
+        if temp_min <= era5_last:
+            eff_start = min(eff_start, temp_min)
+
+    return eff_start
+
+
 def _resolve_local_sync_window(start_date: str | None) -> tuple[str, str]:
-    """Menentukan tanggal terakhir lokal dan eff_start (termasuk deteksi backfill CHIRPS)."""
+    """Menentukan tanggal terakhir lokal dan eff_start (termasuk deteksi backfill CHIRPS/ERA5-Land)."""
     import duckdb
 
     con = duckdb.connect()
@@ -79,17 +113,7 @@ def _resolve_local_sync_window(start_date: str | None) -> tuple[str, str]:
                   AND source <> 'chirps_v3'
                 GROUP BY source
             """).fetchall()
-            eff_start = next_day
-            if fb_rows:
-                non_chirps_min = min(r[1] for r in fb_rows if r[1])
-                gefs_rows = [r[1] for r in fb_rows if r[0] == "noaa_gefs_fallback" and r[1]]
-                chirps_last = get_latest_collection_date("ucsb-chc-chirps-analysis-preliminary")
-                if non_chirps_min <= chirps_last:
-                    eff_start = min(eff_start, non_chirps_min)
-                elif gefs_rows:
-                    imerg_last = get_latest_collection_date("nasa-imerg-analysis-late")
-                    if gefs_rows[0] <= imerg_last:
-                        eff_start = min(eff_start, gefs_rows[0])
+            eff_start = _determine_rewind_start(next_day, [(str(r[0]), str(r[1])) for r in fb_rows if r[1]])
             return last_str, eff_start
 
     if not HIST_TMAT.exists() or not HIST_PFVI.exists():
@@ -202,16 +226,13 @@ def _resolve_supabase_sync_window(
         )
         fb_res.raise_for_status()
         fb_rows = fb_res.json()
-        if fb_rows:
-            non_chirps_min = fb_rows[0]["tanggal"]
-            gefs_dates = [r["tanggal"] for r in fb_rows if r.get("source") == "noaa_gefs_fallback"]
-            chirps_last = get_latest_collection_date("ucsb-chc-chirps-analysis-preliminary")
-            if non_chirps_min <= chirps_last:
-                eff_start = min(eff_start, non_chirps_min)
-            elif gefs_dates:
-                imerg_last = get_latest_collection_date("nasa-imerg-analysis-late")
-                if gefs_dates[0] <= imerg_last:
-                    eff_start = min(eff_start, gefs_dates[0])
+        fb_pairs: dict[str, str] = {}
+        for row in fb_rows:
+            src = str(row.get("source") or "")
+            dt_val = row.get("tanggal")
+            if src and dt_val and src not in fb_pairs:
+                fb_pairs[src] = str(dt_val)
+        eff_start = _determine_rewind_start(eff_start, list(fb_pairs.items()))
 
         return last_str, eff_start, idx_to_grid, grid_idx_map
 
@@ -405,6 +426,17 @@ def run_sync(
                 prev_rain_mm=st["ch"],
             )
 
+            rain_src = g_weather["rain_source"].astype(str).values
+            if "temp_source" in g_weather.columns:
+                temp_src = g_weather["temp_source"].astype(str).values
+                eff_src = np.where(
+                    (rain_src == "chirps_v3") & (temp_src != "era5_land"),
+                    "chirps_v3_" + temp_src,
+                    rain_src,
+                )
+            else:
+                eff_src = rain_src
+
             res = pd.DataFrame({
                 "grid_id": gid,
                 "kelas_gambut": kelas,
@@ -420,7 +452,7 @@ def run_sync(
                 "DF": pfvi_out["DF"].values,
                 "PFVI": pfvi_out["PFVI"].values,
                 "kelas_PFVI": pfvi_out["kelas_PFVI"].values,
-                "source": g_weather["rain_source"].values,
+                "source": eff_src,
             })
             all_results.append(res)
 

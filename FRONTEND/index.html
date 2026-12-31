@@ -353,7 +353,7 @@
                             TMAT Hydrology Model (v5)
                         </h3>
                         <p class="text-sm text-slate-300 leading-relaxed">
-                            Daily groundwater table (TMAT) simulation driven by CHIRPS v3 rainfall, Hargreaves&ndash;Samani potential evapotranspiration ET<sub>0</sub> (NOAA GEFS), and near real-time weather synchronization across monitoring grids in Pulang Pisau.
+                            Daily groundwater table (TMAT) simulation driven by CHIRPS v3 / IMERG Late rainfall, Hargreaves&ndash;Samani potential evapotranspiration ET<sub>0</sub> (Open-Meteo ERA5-Land), and near real-time weather synchronization across monitoring grids in Pulang Pisau.
                         </p>
                     </div>
                     <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-olivegold-400 font-medium">
@@ -418,10 +418,10 @@
                             How Our Idea Works
                         </h3>
                         <p class="text-xs font-semibold text-olivegold-400/95 tracking-wide">
-                            Data Pipeline: Historical 2001&ndash;2019 + Dynamical.org Near Real-Time
+                            Data Pipeline: Historical 2001&ndash;2019 + Near Real-Time Sync
                         </p>
                         <p class="text-sm text-slate-300 leading-relaxed">
-                            Historical grid archives are combined with automated daily CHIRPS v3 and NOAA GEFS extraction via <span class="text-white font-medium">dynamical.org</span>, spatially interpolated across peatland polygons clipped precisely to the Pulang Pisau boundary, and served from Supabase for real-time analysis.
+                            Historical grid archives are combined with automated daily CHIRPS v3 &amp; IMERG Late rainfall via <span class="text-white font-medium">dynamical.org</span> and ERA5-Land air temperature via Open-Meteo, spatially interpolated across peatland polygons clipped precisely to the Pulang Pisau boundary, and served from Supabase for real-time analysis.
                         </p>
                         <div class="pt-2 flex flex-wrap items-center gap-3">
                             <a href="map.html"
@@ -575,7 +575,7 @@
                 <p class="mt-1 text-xs text-slate-400">
                     Hydrology-Based GDSS for Pulang Pisau Peatland &bull; Historical Archive (2001&ndash;2019) &amp; Near Real-Time Weather via
                     <a href="https://dynamical.org/" target="_blank" rel="noopener noreferrer" class="text-olivegold-400 hover:underline">dynamical.org</a>
-                    (CHIRPS v3 &amp; NOAA GEFS).
+                    (CHIRPS v3 &amp; IMERG Late) &amp; Open-Meteo (ERA5-Land).
                 </p>
             </div>
             <div class="flex items-center gap-6 font-medium">

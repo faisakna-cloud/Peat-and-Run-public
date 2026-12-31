@@ -13,7 +13,7 @@ PeatGuard (built by **Team Peat and Run**, IPB University — Indonesia) is a fu
 ## Core Architecture
 
 ```
-dynamical.org (CHIRPS v3 + NOAA GEFS Icechunk Zarr)
+dynamical.org (CHIRPS v3 + IMERG Late Icechunk Zarr) & Open-Meteo (ERA5-Land)
         │  [GitHub Actions daily cron @ 02:00 UTC / scripts/sync_dynamical.py]
         ▼
   Hydrology & Fire Engines (Python)
@@ -86,7 +86,7 @@ Ported from `mellygsln/peatfr` (Taufik et al., 2022) on a `0–300` scale combin
 - Risk tiers (`classify_pfvi`): `0–75` (*Rendah/Low*), `>75–150` (*Sedang/Moderate*), `>150–225` (*Tinggi/High*), `>225–300` (*Ekstrem/Extreme*).
 
 ### 3. Near Real-Time Weather Sync (`model/fetch_dynamical.py`, `scripts/sync_dynamical.py`)
-- Pulls daily rainfall from `ucsb-chc-chirps-analysis-final` / `ucsb-chc-chirps-analysis-preliminary` and daily `Tmax`, `Tmin`, fallback rainfall from `noaa-gefs-analysis` via `dynamical.org` Icechunk Zarr stores (bounded to Pulang Pisau).
+- Pulls daily rainfall from `ucsb-chc-chirps-analysis-final` / `ucsb-chc-chirps-analysis-preliminary` (with `nasa-imerg-analysis-late` ~10 km fallback for the latest ~5 days) via `dynamical.org` Icechunk Zarr stores, and daily `Tmax`, `Tmin` from Open-Meteo `era5_land` (~9 km, with `ecmwf_ifs` tail fallback) bounded to Pulang Pisau.
 - Computes FAO-56 Hargreaves–Samani `ET0` and bilinearly interpolates onto the 251 grid centroids.
 - Automated daily at `02:00 UTC` via GitHub Actions (`.github/workflows/sync_dynamical.yml`), continuing seamlessly from the last stored date in Supabase (`peat_daily`) without overwriting historical 2001–2019 archives.
 
