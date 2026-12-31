@@ -1,12 +1,14 @@
 """Pipeline penarik data cuaca near real-time (2020-sekarang) dari dynamical.org.
 
 Sumber data:
-1. UCSB CHC CHIRPS v3 (0.05 deg, Icechunk Zarr):
+1. UCSB CHC CHIRPS v3 (0.05 deg / ~5 km, Icechunk Zarr):
    - ucsb-chc-chirps-analysis-final (1981 - bulan lalu)
    - ucsb-chc-chirps-analysis-preliminary (2025 - ~5 hari terakhir)
-2. NOAA GEFS Analysis (0.25 deg, 3-hourly, Icechunk Zarr):
+2. NASA IMERG Analysis Late (0.10 deg / ~10 km, half-hourly, Icechunk Zarr):
+   - nasa-imerg-analysis-late: fallback utama curah hujan saat CHIRPS belum rilis.
+3. NOAA GEFS Analysis (0.25 deg / ~28 km, 3-hourly, Icechunk Zarr):
    - noaa-gefs-analysis (2000 - hari ini): Tmax, Tmin untuk Hargreaves-Samani ET0 & PFVI,
-     serta fallback curah hujan untuk hari paling akhir yang belum rilis di CHIRPS.
+     serta fallback curah hujan lapis terakhir bila IMERG Late belum tersedia.
 """
 from __future__ import annotations
 
@@ -226,6 +228,44 @@ def fetch_chirps_daily_rain(
     return pd.DataFrame(records)
 
 
+def get_latest_collection_date(collection_id: str) -> str:
+    """Mengembalikan tanggal terakhir (YYYY-MM-DD) yang tersedia di koleksi dynamical.org."""
+    ds = _open_icechunk_zarr(collection_id)
+    return pd.Timestamp(ds.time.values[-1]).strftime("%Y-%m-%d")
+
+
+def fetch_imerg_late_daily_rain(
+    start_date: str,
+    end_date: str,
+    grid_df: pd.DataFrame,
+) -> pd.DataFrame:
+    """Tarik curah hujan harian NASA IMERG Analysis Late (~10 km) dalam mm/hari."""
+    ds_imerg = _open_icechunk_zarr("nasa-imerg-analysis-late")
+    imerg_last = pd.Timestamp(ds_imerg.time.values[-1]).strftime("%Y-%m-%d")
+    eff_end = min(end_date, imerg_last)
+    if start_date > eff_end:
+        return pd.DataFrame(columns=["date", "grid_id", "imerg_rain_mm"])
+
+    sub = _select_bbox(ds_imerg, start_date, f"{eff_end}T23:59:59")["precipitation_surface"].compute()
+    if sub.sizes.get("time", 0) == 0:
+        return pd.DataFrame(columns=["date", "grid_id", "imerg_rain_mm"])
+
+    daily_rain = sub.resample(time="1D").mean() * 86400.0
+    rain_vals = _interp_to_grids(daily_rain, grid_df)
+    dates = pd.to_datetime(daily_rain.time.values).strftime("%Y-%m-%d")
+
+    records = []
+    for t_idx, d_str in enumerate(dates):
+        for g_idx, gid in enumerate(grid_df["grid_id"].values):
+            v = float(rain_vals[t_idx, g_idx])
+            records.append({
+                "date": d_str,
+                "grid_id": gid,
+                "imerg_rain_mm": max(0.0, v if np.isfinite(v) else 0.0),
+            })
+    return pd.DataFrame(records)
+
+
 def fetch_gefs_daily_weather(
     start_date: str,
     end_date: str,
@@ -276,7 +316,12 @@ def fetch_daily_weather_for_grids(
     end_date: str,
     grid_geojson_path: Path = DEFAULT_GRID_PATH,
 ) -> pd.DataFrame:
-    """Menggabungkan CHIRPS (curah hujan) & NOAA GEFS (Tmax, Tmin -> ET0) untuk semua grid.
+    """Menggabungkan CHIRPS (~5 km), IMERG Late (~10 km fallback), & NOAA GEFS untuk semua grid.
+
+    Prioritas curah hujan harian per tanggal:
+    1. chirps_v3 (~5 km)
+    2. imerg_late (~10 km, untuk hari-hari terbaru saat CHIRPS belum rilis)
+    3. noaa_gefs_fallback (~28 km, jika IMERG Late juga belum tersedia)
 
     Output berkolom: date, site, grid_id, rain_mm, ET0, Tmax, Tmin, rain_source
     (siap langsung untuk model/tmat_model.py dan model/pfvi_model.py).
@@ -290,13 +335,31 @@ def fetch_daily_weather_for_grids(
         return pd.DataFrame(columns=["date", "site", "grid_id", "rain_mm", "ET0", "Tmax", "Tmin", "rain_source"])
 
     chirps_df = fetch_chirps_daily_rain(start_date, end_date, grid_df)
+    chirps_dates = set(chirps_df["date"].unique()) if not chirps_df.empty else set()
+    missing_dates = sorted(set(gefs_df["date"].unique()) - chirps_dates)
+
+    if missing_dates:
+        imerg_df = fetch_imerg_late_daily_rain(missing_dates[0], missing_dates[-1], grid_df)
+    else:
+        imerg_df = pd.DataFrame(columns=["date", "grid_id", "imerg_rain_mm"])
 
     merged = gefs_df.merge(chirps_df, on=["date", "grid_id"], how="left")
+    merged = merged.merge(imerg_df, on=["date", "grid_id"], how="left")
     merged = merged.merge(grid_df[["grid_id", "site", "latitude"]], on="grid_id", how="left")
 
     has_chirps = merged["rain_mm"].notna()
-    merged["rain_source"] = np.where(has_chirps, "chirps_v3", "noaa_gefs_fallback")
-    merged["rain_mm"] = merged["rain_mm"].fillna(merged["gefs_rain_mm"])
+    has_imerg = (~has_chirps) & merged["imerg_rain_mm"].notna()
+
+    merged["rain_source"] = np.where(
+        has_chirps,
+        "chirps_v3",
+        np.where(has_imerg, "imerg_late", "noaa_gefs_fallback"),
+    )
+    merged["rain_mm"] = (
+        merged["rain_mm"]
+        .fillna(merged["imerg_rain_mm"])
+        .fillna(merged["gefs_rain_mm"])
+    )
 
     doy = pd.to_datetime(merged["date"]).dt.dayofyear.values
     merged["ET0"] = hargreaves_samani_et0(

@@ -29,7 +29,7 @@ try:
 except ImportError:
     pass
 
-from model.fetch_dynamical import fetch_daily_weather_for_grids
+from model.fetch_dynamical import fetch_daily_weather_for_grids, get_latest_collection_date
 from model.pfvi_model import simulate_pfvi
 from model.tmat_model import simulate_daily
 
@@ -57,8 +57,8 @@ def load_tmat_params(params_path: Path = PARAMS_CSV) -> dict[str, dict[str, floa
     return out
 
 
-def _get_local_initial_state() -> tuple[str, pd.DataFrame]:
-    """Mengambil tanggal terakhir dan state tiap grid dari Parquet lokal."""
+def _resolve_local_sync_window(start_date: str | None) -> tuple[str, str]:
+    """Menentukan tanggal terakhir lokal dan eff_start (termasuk deteksi backfill CHIRPS)."""
     import duckdb
 
     con = duckdb.connect()
@@ -67,21 +67,69 @@ def _get_local_initial_state() -> tuple[str, pd.DataFrame]:
         last_dt = con.execute(f"SELECT MAX(tanggal) FROM '{rt_path}'").fetchone()[0]
         if last_dt is not None:
             last_str = pd.Timestamp(last_dt).strftime("%Y-%m-%d")
-            state = con.execute(f"""
-                SELECT grid_id, kelas_gambut, WTD AS wtd_last, PFVI AS pfvi_last,
-                       CH AS ch_last, R0 AS r0
+            if start_date:
+                return last_str, start_date
+
+            next_day = (pd.Timestamp(last_str) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            lookback = (pd.Timestamp(last_str) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+            fb_rows = con.execute(f"""
+                SELECT source, MIN(strftime(CAST(tanggal AS DATE), '%Y-%m-%d')) AS min_dt
                 FROM '{rt_path}'
-                WHERE CAST(tanggal AS DATE) = DATE '{last_str}'
-            """).df()
-            return last_str, state
+                WHERE CAST(tanggal AS DATE) >= DATE '{lookback}'
+                  AND source <> 'chirps_v3'
+                GROUP BY source
+            """).fetchall()
+            eff_start = next_day
+            if fb_rows:
+                non_chirps_min = min(r[1] for r in fb_rows if r[1])
+                gefs_rows = [r[1] for r in fb_rows if r[0] == "noaa_gefs_fallback" and r[1]]
+                chirps_last = get_latest_collection_date("ucsb-chc-chirps-analysis-preliminary")
+                if non_chirps_min <= chirps_last:
+                    eff_start = min(eff_start, non_chirps_min)
+                elif gefs_rows:
+                    imerg_last = get_latest_collection_date("nasa-imerg-analysis-late")
+                    if gefs_rows[0] <= imerg_last:
+                        eff_start = min(eff_start, gefs_rows[0])
+            return last_str, eff_start
+
+    if not HIST_TMAT.exists() or not HIST_PFVI.exists():
+        raise FileNotFoundError("Dataset historis Parquet di DATA/ tidak ditemukan.")
+
+    t_path = HIST_TMAT.as_posix()
+    last_dt = con.execute(f"SELECT MAX(tanggal) FROM '{t_path}'").fetchone()[0]
+    last_str = pd.Timestamp(last_dt).strftime("%Y-%m-%d")
+    eff_start = start_date or (pd.Timestamp(last_str) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    return last_str, eff_start
+
+
+def _get_local_initial_state(anchor_date: str) -> pd.DataFrame:
+    """Mengambil state tiap grid tepat pada tanggal anchor (eff_start - 1 hari)."""
+    import duckdb
+
+    con = duckdb.connect()
+    if anchor_date > "2019-12-31":
+        if not REALTIME_PARQUET.exists():
+            raise FileNotFoundError(
+                f"State kondisi awal untuk tanggal anchor {anchor_date} tidak ditemukan karena {REALTIME_PARQUET} belum ada."
+            )
+        rt_path = REALTIME_PARQUET.as_posix()
+        state = con.execute(f"""
+            SELECT grid_id, kelas_gambut, WTD AS wtd_last, PFVI AS pfvi_last,
+                   CH AS ch_last, R0 AS r0
+            FROM '{rt_path}'
+            WHERE CAST(tanggal AS DATE) = DATE '{anchor_date}'
+        """).df()
+        if state.empty:
+            raise RuntimeError(
+                f"State kondisi awal untuk tanggal anchor {anchor_date} tidak ditemukan di {REALTIME_PARQUET}."
+            )
+        return state
 
     if not HIST_TMAT.exists() or not HIST_PFVI.exists():
         raise FileNotFoundError("Dataset historis Parquet di DATA/ tidak ditemukan.")
 
     t_path = HIST_TMAT.as_posix()
     p_path = HIST_PFVI.as_posix()
-    last_dt = con.execute(f"SELECT MAX(tanggal) FROM '{t_path}'").fetchone()[0]
-    last_str = pd.Timestamp(last_dt).strftime("%Y-%m-%d")
     state = con.execute(f"""
         SELECT t.grid_id,
                t.kelas_gambut,
@@ -92,12 +140,20 @@ def _get_local_initial_state() -> tuple[str, pd.DataFrame]:
         FROM '{t_path}' t
         INNER JOIN '{p_path}' p
             ON t.grid_id = p.grid_id AND t.tanggal = CAST(p.tanggal AS DATE)
-        WHERE t.tanggal = DATE '{last_str}'
+        WHERE t.tanggal = DATE '{anchor_date}'
     """).df()
-    return last_str, state
+    if state.empty:
+        raise RuntimeError(
+            f"State kondisi awal untuk tanggal anchor {anchor_date} tidak ditemukan di dataset historis."
+        )
+    return state
 
 
-def _get_supabase_initial_state(supabase_url: str, service_key: str) -> tuple[str, pd.DataFrame, dict[str, int]]:
+def _resolve_supabase_sync_window(
+    supabase_url: str,
+    service_key: str,
+    start_date: str | None,
+) -> tuple[str, str, dict[str, dict], dict[str, int]]:
     import httpx
 
     base = supabase_url.rstrip("/")
@@ -125,13 +181,66 @@ def _get_supabase_initial_state(supabase_url: str, service_key: str) -> tuple[st
             raise RuntimeError("Tabel peat_daily di Supabase masih kosong. Upload data historis terlebih dahulu.")
 
         last_str = latest_rows[0]["tanggal"]
+        if start_date:
+            return last_str, start_date, idx_to_grid, grid_idx_map
+
+        eff_start = (pd.Timestamp(last_str) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+        lookback = (pd.Timestamp(last_str) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+        sample_idx = min(idx_to_grid.keys())
+        fb_res = client.get(
+            f"{base}/rest/v1/peat_daily",
+            params=[
+                ("grid_idx", f"eq.{sample_idx}"),
+                ("tanggal", f"gte.{lookback}"),
+                ("source", "neq.chirps_v3"),
+                ("source", "neq.historical"),
+                ("select", "tanggal,source"),
+                ("order", "tanggal.asc"),
+                ("limit", "100"),
+            ],
+            headers=headers,
+        )
+        fb_res.raise_for_status()
+        fb_rows = fb_res.json()
+        if fb_rows:
+            non_chirps_min = fb_rows[0]["tanggal"]
+            gefs_dates = [r["tanggal"] for r in fb_rows if r.get("source") == "noaa_gefs_fallback"]
+            chirps_last = get_latest_collection_date("ucsb-chc-chirps-analysis-preliminary")
+            if non_chirps_min <= chirps_last:
+                eff_start = min(eff_start, non_chirps_min)
+            elif gefs_dates:
+                imerg_last = get_latest_collection_date("nasa-imerg-analysis-late")
+                if gefs_dates[0] <= imerg_last:
+                    eff_start = min(eff_start, gefs_dates[0])
+
+        return last_str, eff_start, idx_to_grid, grid_idx_map
+
+
+def _get_supabase_initial_state(
+    supabase_url: str,
+    service_key: str,
+    anchor_date: str,
+    idx_to_grid: dict[str, dict],
+) -> pd.DataFrame:
+    """Mengambil state tiap grid di Supabase tepat pada anchor_date (eff_start - 1 hari)."""
+    import httpx
+
+    base = supabase_url.rstrip("/")
+    headers = {"apikey": service_key, "Authorization": f"Bearer {service_key}"}
+    with httpx.Client(timeout=30.0) as client:
         s_res = client.get(
-            f"{base}/rest/v1/peat_daily?tanggal=eq.{last_str}&select=grid_idx,wtd,pfvi,ch&limit=1000",
+            f"{base}/rest/v1/peat_daily?tanggal=eq.{anchor_date}&select=grid_idx,wtd,pfvi,ch&limit=1000",
             headers=headers,
         )
         s_res.raise_for_status()
+        rows = s_res.json()
+        if not rows:
+            raise RuntimeError(
+                f"State kondisi awal untuk tanggal anchor {anchor_date} tidak ditemukan di Supabase peat_daily."
+            )
+
         state_rows = []
-        for row in s_res.json():
+        for row in rows:
             meta = idx_to_grid.get(row["grid_idx"])
             if not meta:
                 continue
@@ -143,7 +252,7 @@ def _get_supabase_initial_state(supabase_url: str, service_key: str) -> tuple[st
                 "ch_last": float(row["ch"]) if row["ch"] is not None else 0.0,
                 "r0": float(meta["r0"]) if meta["r0"] is not None else 2600.0,
             })
-        return last_str, pd.DataFrame(state_rows), grid_idx_map
+        return pd.DataFrame(state_rows)
 
 
 def _upsert_supabase_daily(
@@ -224,9 +333,24 @@ def run_sync(
     grid_idx_map: dict[str, int] = {}
 
     if use_supabase:
-        last_str, state_df, grid_idx_map = _get_supabase_initial_state(supabase_url, service_key)
+        last_str, eff_start, idx_to_grid, grid_idx_map = _resolve_supabase_sync_window(
+            supabase_url, service_key, start_date
+        )
     else:
-        last_str, state_df = _get_local_initial_state()
+        last_str, eff_start = _resolve_local_sync_window(start_date)
+
+    eff_end = end_date or date.today().strftime("%Y-%m-%d")
+
+    if eff_start > eff_end:
+        msg = f"Data sudah mutakhir hingga {last_str}. Tidak ada hari baru untuk disinkronkan."
+        print(msg)
+        return {"status": "up_to_date", "last_date": last_str, "rows_synced": 0, "message": msg}
+
+    anchor_date = (pd.Timestamp(eff_start) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    if use_supabase:
+        state_df = _get_supabase_initial_state(supabase_url, service_key, anchor_date, idx_to_grid)
+    else:
+        state_df = _get_local_initial_state(anchor_date)
 
     state_map = {
         str(r["grid_id"]): {
@@ -239,15 +363,10 @@ def run_sync(
         for _, r in state_df.iterrows()
     }
 
-    eff_start = start_date or (pd.Timestamp(last_str) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
-    eff_end = end_date or date.today().strftime("%Y-%m-%d")
-
-    if eff_start > eff_end:
-        msg = f"Data sudah mutakhir hingga {last_str}. Tidak ada hari baru untuk disinkronkan."
-        print(msg)
-        return {"status": "up_to_date", "last_date": last_str, "rows_synced": 0, "message": msg}
-
-    print(f"Menyinkronkan data dari {eff_start} s.d. {eff_end} (mode={'Supabase' if use_supabase else 'Parquet Lokal'})...")
+    print(
+        f"Menyinkronkan data dari {eff_start} s.d. {eff_end} "
+        f"(anchor state: {anchor_date}, mode={'Supabase' if use_supabase else 'Parquet Lokal'})..."
+    )
 
     cur_start = pd.Timestamp(eff_start)
     final_end = pd.Timestamp(eff_end)
